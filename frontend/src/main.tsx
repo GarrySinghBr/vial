@@ -13,11 +13,25 @@ import { Import } from "./pages/Import";
 import { Marker } from "./pages/Marker";
 import { Overview } from "./pages/Overview";
 import { Reports } from "./pages/Reports";
+import { Timeline } from "./pages/Timeline";
+import { EditView, NewView } from "./pages/ViewEditor";
 import "./styles.css";
 
 const rootRoute = createRootRoute({ component: Layout });
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: Overview }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: Overview,
+    // ?view=<id> focuses the overview on one view's markers.
+    validateSearch: (search: Record<string, unknown>): { view?: number } => {
+      const view = Number(search.view);
+      return Number.isInteger(view) && view > 0 ? { view } : {};
+    },
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/timeline", component: Timeline }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/views/new", component: NewView }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/views/$viewId", component: EditView }),
   createRoute({ getParentRoute: () => rootRoute, path: "/import", component: Import }),
   createRoute({ getParentRoute: () => rootRoute, path: "/reports", component: Reports }),
   // The review page carries the PDF viewer, so it loads on demand.

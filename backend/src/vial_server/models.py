@@ -34,6 +34,8 @@ class Profile(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     reports: Mapped[list[Report]] = relationship(back_populates="profile", cascade="all, delete-orphan")
+    events: Mapped[list[Event]] = relationship(cascade="all, delete-orphan")
+    views: Mapped[list[View]] = relationship(cascade="all, delete-orphan")
 
 
 class Document(Base):
@@ -122,3 +124,36 @@ class Observation(Base):
     @property
     def needs_review(self) -> bool:
         return not self.edited and (bool(self.issues) or self.confidence < 0.8)
+
+
+class Event(Base):
+    """Something in a person's life that may explain changes in their
+    results: a diet change, a medication or supplement, an illness. A point in
+    time, or a period when it has an end date."""
+
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    started_on: Mapped[date] = mapped_column(Date, index=True)
+    ended_on: Mapped[Optional[date]] = mapped_column(Date)
+    title: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(20), default="other")
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class View(Base):
+    """A focused set of markers, made from a condition template or picked by
+    hand. `markers` is an ordered list of marker keys (analyte ids, or
+    'name:...' keys for unrecognized markers)."""
+
+    __tablename__ = "views"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    template: Mapped[Optional[str]] = mapped_column(String(50))
+    markers: Mapped[list[str]] = mapped_column(JSON, default=list)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

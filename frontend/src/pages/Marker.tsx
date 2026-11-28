@@ -8,11 +8,14 @@ import { formatDate, formatUnit, formatValue, rangeText } from "../format";
 export function Marker() {
   const { key } = useParams({ from: "/markers/$key" });
   const marker = useQuery({ queryKey: ["marker", key], queryFn: () => api.marker(key) });
+  const events = useQuery({ queryKey: ["events"], queryFn: api.events });
+  const analytes = useQuery({ queryKey: ["analytes"], queryFn: api.analytes, staleTime: Infinity });
 
   if (marker.isPending) return <Spinner />;
   if (marker.isError) return <p className="text-high">No confirmed results for this marker.</p>;
   const m = marker.data;
   const latest = m.points.at(-1);
+  const note = analytes.data?.find((a) => a.id === m.analyte_id)?.note;
 
   return (
     <>
@@ -20,6 +23,7 @@ export function Marker() {
         title={m.name}
         subtitle={
           <>
+            {note && <span className="mb-1 block max-w-prose text-ink">{note}</span>}
             {m.points.length} {m.points.length === 1 ? "result" : "results"}
             {m.loinc && <> · LOINC {m.loinc}</>}
           </>
@@ -38,7 +42,7 @@ export function Marker() {
               <StatusFlag flag={latest.flag} hasRange={latest.ref_low !== null || latest.ref_high !== null} />
             </div>
           )}
-          <TrendChart points={m.points} unit={m.unit} />
+          <TrendChart points={m.points} unit={m.unit} events={events.data ?? []} />
           {m.unconvertible > 0 && (
             <p className="m-0 text-[13px] text-muted">
               {m.unconvertible} {m.unconvertible === 1 ? "result is" : "results are"} not shown because their unit

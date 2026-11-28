@@ -98,6 +98,40 @@ export interface MarkerDetail {
   unconvertible: number;
 }
 
+export type EventCategory = "diet" | "medication" | "supplement" | "illness" | "procedure" | "other";
+
+export interface LifeEvent {
+  id: number;
+  started_on: string;
+  ended_on: string | null;
+  title: string;
+  category: EventCategory;
+  notes: string | null;
+}
+
+export type LifeEventInput = Omit<LifeEvent, "id">;
+
+export interface Analyte {
+  id: string;
+  name: string;
+  unit: string | null;
+  note: string | null;
+}
+
+export interface ViewTemplate {
+  id: string;
+  name: string;
+  description: string;
+  markers: string[];
+}
+
+export interface MarkerView {
+  id: number;
+  name: string;
+  template: string | null;
+  markers: string[];
+}
+
 export class ApiError extends Error {
   status: number;
   body: { detail?: unknown; report_id?: number | null };
@@ -143,4 +177,18 @@ export const api = {
   markers: () => request<MarkerSummary[]>("/markers"),
   marker: (key: string) => request<MarkerDetail>(`/markers/${encodeURIComponent(key)}`),
   documentUrl: (id: number) => `/api/documents/${id}/file`,
+
+  analytes: () => request<Analyte[]>("/analytes"),
+  viewTemplates: () => request<ViewTemplate[]>("/view-templates"),
+  views: () => request<MarkerView[]>("/views"),
+  createView: (body: { name?: string; template?: string; markers?: string[] }) =>
+    request<MarkerView>("/views", json("POST", body)),
+  updateView: (id: number, body: { name?: string; markers?: string[] }) =>
+    request<MarkerView>(`/views/${id}`, json("PATCH", body)),
+  deleteView: (id: number) => request<void>(`/views/${id}`, { method: "DELETE" }),
+
+  events: () => request<LifeEvent[]>("/events"),
+  createEvent: (body: LifeEventInput) => request<LifeEvent>("/events", json("POST", body)),
+  updateEvent: (id: number, body: Partial<LifeEventInput>) => request<LifeEvent>(`/events/${id}`, json("PATCH", body)),
+  deleteEvent: (id: number) => request<void>(`/events/${id}`, { method: "DELETE" }),
 };

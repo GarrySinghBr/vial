@@ -9,12 +9,17 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, 
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
+from vial_parser.normalize import analytes as catalog
 
-from . import services
+from . import services, templates
 from .config import Settings
 from .db import get_session
-from .models import Document, Observation, Profile, Report
+from .models import Document, Event, Observation, Profile, Report, View
 from .schemas import (
+    AnalyteOut,
+    EventIn,
+    EventOut,
+    EventUpdate,
     MarkerDetail,
     MarkerSummary,
     ObservationOut,
@@ -24,6 +29,10 @@ from .schemas import (
     ReportDetail,
     ReportSummary,
     ReportUpdate,
+    TemplateOut,
+    ViewIn,
+    ViewOut,
+    ViewUpdate,
     issues_of,
 )
 
@@ -259,3 +268,156 @@ def get_marker(key: str, profile_id: Optional[int] = None, session: Session = De
     if detail is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no confirmed results for this marker")
     return detail
+
+
+# --- Analyte catalog and view templates ----------------------------------------
+
+
+@router.get("/analytes", response_model=list[AnalyteOut])
+def list_analytes():
+    """Every analyte Vial recognizes, for choosing markers in a view."""
+    return sorted(
+        (
+            AnalyteOut(id=a.id, name=a.name, unit=a.unit, note=templates.NOTES.get(a.id))
+            for a in catalog.catalog().values()
+        ),
+        key=lambda a: a.name.lower(),
+    )
+
+
+@router.get("/view-templates", response_model=list[TemplateOut])
+def list_view_templates():
+    return [
+        TemplateOut(id=t.id, name=t.name, description=t.description, markers=list(t.markers))
+        for t in templates.TEMPLATES
+    ]
+
+
+# --- Views ---------------------------------------------------------------------
+
+
+def _clean_markers(keys: list[str]) -> list[str]:
+    """Marker keys in order, without blanks or repeats."""
+    seen: list[str] = []
+    for key in keys:
+        key = key.strip()
+        if key and len(key) <= 300 and key not in seen:
+            seen.append(key)
+    return seen
+
+
+def _view(session: Session, view_id: int) -> View:
+    view = session.get(View, view_id)
+    if view is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "view not found")
+    return view
+
+
+@router.get("/views", response_model=list[ViewOut])
+def list_views(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    profile = _profile(session, profile_id)
+    return session.scalars(
+        select(View).where(View.profile_id == profile.id).order_by(View.position, View.id)
+    ).all()
+
+
+@router.post("/views", response_model=ViewOut, status_code=status.HTTP_201_CREATED)
+def create_view(body: ViewIn, profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    profile = _profile(session, profile_id)
+    template = None
+    if body.template is not None:
+        template = templates.BY_ID.get(body.template)
+        if template is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"unknown template {body.template!r}")
+    name = body.name or (template.name if template else None)
+    if not name:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "a custom view needs a name")
+    markers = _clean_markers(
+        body.markers if body.markers is not None else list(template.markers if template else [])
+    )
+    if not markers:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "choose at least one marker")
+    position = len(session.scalars(select(View.id).where(View.profile_id == profile.id)).all())
+    view = View(
+        profile_id=profile.id,
+        name=name,
+        template=template.id if template else None,
+        markers=markers,
+        position=position,
+    )
+    session.add(view)
+    session.commit()
+    return view
+
+
+@router.get("/views/{view_id}", response_model=ViewOut)
+def get_view(view_id: int, session: Session = Depends(get_session)):
+    return _view(session, view_id)
+
+
+@router.patch("/views/{view_id}", response_model=ViewOut)
+def update_view(view_id: int, body: ViewUpdate, session: Session = Depends(get_session)):
+    view = _view(session, view_id)
+    if body.name is not None:
+        view.name = body.name
+    if body.markers is not None:
+        markers = _clean_markers(body.markers)
+        if not markers:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "choose at least one marker")
+        view.markers = markers
+    session.commit()
+    return view
+
+
+@router.delete("/views/{view_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_view(view_id: int, session: Session = Depends(get_session)):
+    session.delete(_view(session, view_id))
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Life events -----------------------------------------------------------------
+
+
+def _event(session: Session, event_id: int) -> Event:
+    event = session.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "event not found")
+    return event
+
+
+@router.get("/events", response_model=list[EventOut])
+def list_events(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    profile = _profile(session, profile_id)
+    stmt = (
+        select(Event).where(Event.profile_id == profile.id).order_by(Event.started_on.desc(), Event.id.desc())
+    )
+    return session.scalars(stmt).all()
+
+
+@router.post("/events", response_model=EventOut, status_code=status.HTTP_201_CREATED)
+def create_event(body: EventIn, profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    event = Event(profile_id=_profile(session, profile_id).id, **body.model_dump())
+    session.add(event)
+    session.commit()
+    return event
+
+
+@router.patch("/events/{event_id}", response_model=EventOut)
+def update_event(event_id: int, body: EventUpdate, session: Session = Depends(get_session)):
+    event = _event(session, event_id)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        if field in ("started_on", "title", "category") and value is None:
+            continue  # required fields can be changed, not cleared
+        setattr(event, field, value)
+    if event.ended_on is not None and event.ended_on < event.started_on:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "an event can't end before it starts")
+    session.commit()
+    return event
+
+
+@router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(event_id: int, session: Session = Depends(get_session)):
+    session.delete(_event(session, event_id))
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

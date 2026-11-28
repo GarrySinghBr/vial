@@ -35,10 +35,10 @@ Vial was started to track results while managing celiac disease, and is built fo
 - Confirm a report to add it to your history
 - Overview of every marker's latest value, reference range, history and status
 - Per-marker trend charts, with results from different labs converted to one unit where possible
+- A timeline of life events (diet changes, medication, supplements, illness), drawn on every trend chart as a dashed line, or a shaded span for a period
+- Views that focus the overview on a set of markers: start from a condition template (celiac disease, iron status, blood sugar, cholesterol, kidney, liver, blood count, thyroid) or pick and order any markers yourself, with a short description of what each one measures
 
 **Planned**
-- Life-events timeline (diet changes, supplements, medication, symptoms) overlaid on every chart
-- Condition profiles that pin the markers that matter, starting with celiac disease
 - Alerts for results drifting steadily in one direction, even while still in range
 - A one-page summary for doctor visits
 - Multiple profiles, retest reminders, encrypted backup, CSV and FHIR export
@@ -142,7 +142,7 @@ Status is never shown by colour alone: low and high results use blue and orange 
 1. **vial-parser foundation.** Document model, extractors, normalizer, evaluation harness. *(done)*
 2. **vial-parser coverage.** Synthetic test data and a generic table extractor *(done)*; OCR and more lab formats.
 3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends. *(done)*
-4. **Differentiators.** Life-events timeline, condition profiles, drift alerts, visit summaries.
+4. **Differentiators.** Life-events timeline and condition views *(done)*; drift alerts, visit summaries.
 5. **Packaging.** Desktop builds, auto-update, encrypted backup.
 
 ## Privacy

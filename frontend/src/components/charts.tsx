@@ -3,13 +3,21 @@ import {
   Line,
   LineChart,
   ReferenceArea,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import type { Flag, MarkerPoint } from "../api";
+import type { Flag, LifeEvent, MarkerPoint } from "../api";
 import { formatDate, formatNumber, formatUnit } from "../format";
+
+const DAY = 86_400_000;
+const toTime = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
+const toIso = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 /** Horizontal reference band with a dot for the value. */
 export function RangeBar({
@@ -78,19 +86,50 @@ function niceCeil(x: number): number {
   return [1, 2, 2.5, 5, 10].map((m) => m * p).find((v) => v >= x) ?? 10 * p;
 }
 
-/** A marker's history with its (latest) reference range shaded. */
-export function TrendChart({ points, unit, height = 260 }: { points: MarkerPoint[]; unit: string | null; height?: number }) {
+/** Life events worth drawing on a chart spanning first..last: those inside it,
+ * or that started up to a year before the first result (a diet change made
+ * before the first test still explains what follows). */
+export function eventsInWindow(events: LifeEvent[], first: number, last: number): LifeEvent[] {
+  return events.filter((e) => {
+    const start = toTime(e.started_on);
+    const end = e.ended_on ? toTime(e.ended_on) : start;
+    return end >= first - 365 * DAY && start <= last;
+  });
+}
+
+/** A marker's history with its (latest) reference range shaded, and life
+ * events drawn as dashed lines (one day) or shaded spans (a period). */
+export function TrendChart({
+  points,
+  unit,
+  events = [],
+  height = 260,
+}: {
+  points: MarkerPoint[];
+  unit: string | null;
+  events?: LifeEvent[];
+  height?: number;
+}) {
   const data = points
     .filter((p) => p.value !== null)
-    .map((p) => ({ t: new Date(`${p.collected_on}T00:00:00`).getTime(), value: p.value as number, flag: p.flag }));
+    .map((p) => ({ t: toTime(p.collected_on), value: p.value as number, flag: p.flag }));
   if (!data.length) return <p className="text-sm text-muted">No numeric results to chart.</p>;
   const latest = points[points.length - 1];
   const values = data.map((d) => d.value);
   const top = niceCeil(Math.max(...values, latest.ref_high ?? 0) * 1.1);
-  const toIso = (t: number) => new Date(t).toISOString().slice(0, 10);
-  const label = `${points.length} results from ${formatDate(points[0].collected_on)} to ${formatDate(latest.collected_on)}`;
+  const first = data[0].t;
+  const last = data[data.length - 1].t;
+  const shown = eventsInWindow(events, first, last);
+  // Widen the time axis to take in events just before the first result, and
+  // give a single result some room either side.
+  const minT = Math.min(first, ...shown.map((e) => toTime(e.started_on))) - (first === last ? 30 * DAY : 0);
+  const maxT = last + (first === last ? 30 * DAY : 0);
+  const label = `${points.length} results from ${formatDate(points[0].collected_on)} to ${formatDate(latest.collected_on)}${
+    shown.length ? `, with ${shown.length} life ${shown.length === 1 ? "event" : "events"} marked` : ""
+  }`;
   return (
-    <div role="img" aria-label={label} style={{ width: "100%", height }}>
+    <div className="flex flex-col gap-3">
+      <div role="img" aria-label={label} style={{ width: "100%", height }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--line)" vertical={false} />
@@ -103,12 +142,33 @@ export function TrendChart({ points, unit, height = 260 }: { points: MarkerPoint
               ifOverflow="extendDomain"
             />
           )}
+          {shown.map((e) =>
+            e.ended_on ? (
+              <ReferenceArea
+                key={e.id}
+                x1={Math.max(toTime(e.started_on), minT)}
+                x2={Math.min(toTime(e.ended_on), maxT)}
+                fill="var(--clay)"
+                fillOpacity={0.1}
+                ifOverflow="hidden"
+              />
+            ) : (
+              <ReferenceLine
+                key={e.id}
+                x={toTime(e.started_on)}
+                stroke="var(--clay)"
+                strokeDasharray="4 4"
+                strokeWidth={1.5}
+                ifOverflow="hidden"
+              />
+            ),
+          )}
           {/* A real time scale, so uneven gaps between reports look uneven. */}
           <XAxis
             dataKey="t"
             type="number"
             scale="time"
-            domain={["dataMin", "dataMax"]}
+            domain={[minT, maxT]}
             padding={{ left: 16, right: 16 }}
             tickFormatter={(t) => formatDate(toIso(Number(t)), "short")}
             tick={{ fill: "var(--muted)", fontSize: 12 }}
@@ -138,6 +198,24 @@ export function TrendChart({ points, unit, height = 260 }: { points: MarkerPoint
           />
         </LineChart>
       </ResponsiveContainer>
+      </div>
+      {shown.length > 0 && (
+        <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0 text-[13px] text-muted" aria-label="Life events">
+          {shown.map((e) => (
+            <li key={e.id} className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={e.ended_on ? "inline-block h-3 w-4 rounded-sm bg-clay/20" : "inline-block h-3 border-l-2 border-dashed border-clay"}
+              />
+              <span className="text-ink">{e.title}</span>
+              <span>
+                {formatDate(e.started_on, "short")}
+                {e.ended_on ? ` – ${formatDate(e.ended_on, "short")}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

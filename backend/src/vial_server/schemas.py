@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ORM(BaseModel):
@@ -143,6 +143,79 @@ class MarkerDetail(BaseModel):
 class ImportError(BaseModel):
     detail: str
     report_id: Optional[int] = None
+
+
+# --- Life events ---------------------------------------------------------------
+
+EventCategory = Literal["diet", "medication", "supplement", "illness", "procedure", "other"]
+
+
+class EventIn(BaseModel):
+    started_on: date
+    ended_on: Optional[date] = None
+    title: str = Field(min_length=1, max_length=200)
+    category: EventCategory = "other"
+    notes: Optional[str] = Field(None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _ends_after_start(self) -> EventIn:
+        if self.ended_on is not None and self.ended_on < self.started_on:
+            raise ValueError("an event can't end before it starts")
+        return self
+
+
+class EventUpdate(BaseModel):
+    started_on: Optional[date] = None
+    ended_on: Optional[date] = None
+    title: Optional[str] = Field(None, min_length=1, max_length=200)
+    category: Optional[EventCategory] = None
+    notes: Optional[str] = Field(None, max_length=2000)
+
+
+class EventOut(ORM):
+    id: int
+    started_on: date
+    ended_on: Optional[date]
+    title: str
+    category: str
+    notes: Optional[str]
+
+
+# --- Views ---------------------------------------------------------------------
+
+
+class AnalyteOut(BaseModel):
+    id: str
+    name: str
+    unit: Optional[str]
+    note: Optional[str]
+
+
+class TemplateOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    markers: list[str]
+
+
+class ViewIn(BaseModel):
+    """A new view: from a template (its markers unless given), or custom."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    template: Optional[str] = None
+    markers: Optional[list[str]] = Field(None, max_length=200)
+
+
+class ViewUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    markers: Optional[list[str]] = Field(None, max_length=200)
+
+
+class ViewOut(ORM):
+    id: int
+    name: str
+    template: Optional[str]
+    markers: list[str]
 
 
 def issues_of(raw: list[dict[str, Any]] | None) -> list[Issue]:

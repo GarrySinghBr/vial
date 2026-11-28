@@ -4,6 +4,7 @@ import { Button, Wordmark } from "./ui";
 const NAV = [
   { to: "/", label: "Overview" },
   { to: "/reports", label: "Reports" },
+  { to: "/timeline", label: "Timeline" },
 ] as const;
 
 export function Layout() {
