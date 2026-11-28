@@ -1,8 +1,8 @@
 # Vial
 
-A local-first lab results platform that turns lab report PDFs into a longitudinal, standardized record of your biomarkers.
+Local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series out.
 
-Vial ingests reports from any lab through [vial-parser](https://github.com/GarrySinghBr/vial-parser), maps every result to a LOINC-coded analyte with consistent units, and keeps the full history on your own machine. Each biomarker is tracked against its reference range and your personal baseline, with life events such as diet changes, supplements and medication overlaid on the timeline.
+Vial parses reports from any lab with [vial-parser](https://github.com/GarrySinghBr/vial-parser), stores the history on your machine, and tracks each biomarker against its reference range, your baseline and your life events.
 
 > **Status: planning.** The app hasn't been built yet. The parsing engine, [vial-parser](https://github.com/GarrySinghBr/vial-parser), is under active development first. This README describes what the app will be.
 
