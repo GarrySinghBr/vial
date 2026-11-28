@@ -7,7 +7,7 @@ Local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series
 
 Vial parses reports from any lab with [vial-parser](https://github.com/GarrySinghBr/vial-parser), stores the history on your machine, and tracks each biomarker against its reference range, your baseline and your life events.
 
-> **Status: early development.** Importing, reviewing and charting reports works end to end in the browser. Desktop packaging and most of the planned features below are still to come.
+> **Status: developer preview (0.1).** Vial runs in your browser from a Python package. A desktop installer is planned; until then it suits people comfortable with a terminal.
 
 ## Contents
 
@@ -30,6 +30,7 @@ Vial was started to track results while managing celiac disease, and is built fo
 
 **Available now**
 - Import a lab report PDF; it is parsed locally and saved as a draft
+- Enter a report by hand, or add a result the parser missed, for labs Vial can't read yet
 - Review every result beside the original report, with the source of the selected result highlighted on the page
 - Correct names, values, units and ranges; corrections are re-normalized and flags recomputed
 - Confirm a report to add it to your history
@@ -37,49 +38,53 @@ Vial was started to track results while managing celiac disease, and is built fo
 - Per-marker trend charts, with results from different labs converted to one unit where possible
 - A timeline of life events (diet changes, medication, supplements, illness), drawn on every trend chart as a dashed line, or a shaded span for a period
 - Views that focus the overview on a set of markers: start from a condition template (celiac disease, iron status, blood sugar, cholesterol, kidney, liver, blood count, thyroid) or pick and order any markers yourself, with a short description of what each one measures
+- Export every result and life event as CSV, and download a complete backup of your database and PDFs
 
 **Planned**
 - Alerts for results drifting steadily in one direction, even while still in range
 - A one-page summary for doctor visits
-- Multiple profiles, retest reminders, encrypted backup, CSV and FHIR export
+- Multiple profiles, retest reminders, FHIR export
 - Photo and scan import, once vial-parser supports OCR
 - A desktop app
 
 ## Getting started
 
-Requirements: Python 3.11+ and Node 20+.
+### Install
+
+Requirements: Python 3.11 or later, and Git (used to fetch vial-parser).
+
+```bash
+python -m venv vial-env
+source vial-env/bin/activate        # Windows: vial-env\Scripts\activate
+pip install https://github.com/GarrySinghBr/vial/releases/download/v0.1.0/vial_server-0.1.0-py3-none-any.whl
+vial
+```
+
+`vial` starts the server and opens <http://127.0.0.1:8750> in your browser. Press Ctrl+C to stop it. Your data stays in the folder shown on the **Your data** page.
+
+### From source
+
+Requirements: Python 3.11+, Node 20+ and Git.
 
 ```bash
 git clone https://github.com/GarrySinghBr/vial.git
-cd vial
-
-# Backend
-cd backend
+cd vial/backend
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-
-# Frontend
 cd ../frontend
 npm install
-npm run build
+npm run build                      # writes the UI into backend/src/vial_server/static
+cd ../backend
+vial
 ```
-
-Then start the server, which also serves the built frontend:
-
-```bash
-cd backend
-python -m vial_server
-```
-
-and open <http://127.0.0.1:8750>.
 
 ### Development
 
 Run the API and the Vite dev server side by side; the dev server proxies `/api` to the backend and reloads on changes.
 
 ```bash
-cd backend && python -m vial_server      # API on 127.0.0.1:8750
+cd backend && vial --no-browser          # API on 127.0.0.1:8750
 cd frontend && npm run dev               # UI on localhost:5173
 ```
 
@@ -87,7 +92,7 @@ cd frontend && npm run dev               # UI on localhost:5173
 |---|---|---|
 | `pytest` | `backend/` | API tests, using synthetic reports from vial-parser |
 | `ruff check . && ruff format --check .` | `backend/` | Lint and formatting |
-| `npm run build` | `frontend/` | Type-check and production build |
+| `npm run build` | `frontend/` | Type-check and build the UI into the Python package |
 | `npm run lint` | `frontend/` | Lint |
 
 To work on vial-parser at the same time, clone it next to this repository and install it in place: `pip install -e "../../vial-parser[synth]"` from `backend/`.
@@ -141,13 +146,13 @@ Status is never shown by colour alone: low and high results use blue and orange 
 
 1. **vial-parser foundation.** Document model, extractors, normalizer, evaluation harness. *(done)*
 2. **vial-parser coverage.** Synthetic test data and a generic table extractor *(done)*; OCR and more lab formats.
-3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends. *(done)*
+3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends, manual entry, export and backup. *(done, 0.1.0)*
 4. **Differentiators.** Life-events timeline and condition views *(done)*; drift alerts, visit summaries.
 5. **Packaging.** Desktop builds, auto-update, encrypted backup.
 
 ## Privacy
 
-Lab results are personal health information. Vial runs entirely on your own machine, with no account and no server, and listens only on `127.0.0.1` by default. Anything that would send data elsewhere, such as an optional AI-assisted import, will be opt-in and clearly labelled.
+Lab results are personal health information. Vial runs entirely on your own machine, with no account and no server, and listens only on `127.0.0.1`. It also refuses requests addressed to any other host name and changes from other websites, so a page open in your browser can't read or alter your data through it. Anything that would send data elsewhere, such as an optional AI-assisted import, will be opt-in and clearly labelled.
 
 Never commit real lab reports or the data folder to this repository.
 

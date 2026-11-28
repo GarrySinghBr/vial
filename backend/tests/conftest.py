@@ -21,7 +21,8 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture()
 def client(settings: Settings) -> TestClient:
-    with TestClient(create_app(settings, static_dir=None)) as c:
+    # The server only answers requests addressed to a local name.
+    with TestClient(create_app(settings, static_dir=None), base_url="http://127.0.0.1:8750") as c:
         yield c
 
 

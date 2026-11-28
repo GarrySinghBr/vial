@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "vial-server"
 version = "0.1.0"
-description = "Local API server for Vial: imports lab reports, stores results, serves history."
+description = "Vial: local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series out."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
@@ -27,6 +27,7 @@ dev = [
 ]
 
 [project.scripts]
+vial = "vial_server.__main__:main"
 vial-server = "vial_server.__main__:main"
 
 [tool.hatch.metadata]
@@ -34,6 +35,8 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/vial_server"]
+# The built UI is gitignored, so it has to be named to be included.
+artifacts = ["src/vial_server/static/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -42,7 +42,9 @@ export function ReportReview() {
       <PageHeader
         title={r.status === "draft" ? "Review report" : formatDate(r.collected_on)}
         subtitle={
-          r.status === "draft"
+          r.status === "draft" && r.document_id === null
+            ? "Entered by hand. Add each result as it reads on your report, then confirm."
+            : r.status === "draft"
             ? toCheck
               ? `${toCheck} of ${r.observations.length} results need a look before you confirm.`
               : `All ${r.observations.length} results were read cleanly. Check them against the original, then confirm.`
@@ -96,7 +98,7 @@ export function ReportReview() {
         <div className="flex flex-col gap-1.5 text-[13px] text-muted">
           Read with
           <span className="min-h-11 content-center text-[15px] text-ink">
-            {r.extractor === "generic_table" ? "Generic table reader" : r.extractor ?? "Manual entry"}
+            {r.extractor === "generic_table" ? "Generic table reader" : r.extractor ?? "Entered by hand"}
             {r.parser_version ? ` · parser ${r.parser_version}` : ""}
           </span>
         </div>
@@ -115,6 +117,7 @@ export function ReportReview() {
               />
             ))}
           </ul>
+          <AddResult reportId={r.id} first={r.observations.length === 0} onAdded={() => refresh()} />
         </Card>
         {r.document_id !== null && (
           <Card className="min-w-0 flex-[1_1_420px] p-4 lg:sticky lg:top-4">
@@ -213,8 +216,8 @@ function ObservationRow({
 
       {editing && (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3 border-t border-line bg-surface px-6 py-4">
-          <Field name="name" label="Name" defaultValue={obs.display_name} wide />
-          <Field name="value" label="Result" defaultValue={obs.value_text} />
+          <Field name="name" label="Name" defaultValue={obs.display_name} wide required />
+          <Field name="value" label="Result" defaultValue={obs.value_text} required />
           <Field name="unit" label="Unit" defaultValue={obs.unit ?? ""} />
           <Field name="range" label="Reference range" defaultValue={obs.ref_text ?? ""} placeholder="e.g. 30 - 400" />
           <div className="flex gap-2">
@@ -243,12 +246,14 @@ function Field({
   defaultValue,
   placeholder,
   wide = false,
+  required = false,
 }: {
   name: string;
   label: string;
   defaultValue: string;
   placeholder?: string;
   wide?: boolean;
+  required?: boolean;
 }) {
   return (
     <label className={`flex flex-col gap-1.5 text-[13px] text-muted ${wide ? "min-w-56 flex-[2_1_14rem]" : "min-w-28 flex-1"}`}>
@@ -257,8 +262,66 @@ function Field({
         name={name}
         defaultValue={defaultValue}
         placeholder={placeholder}
+        required={required}
         className="min-h-11 rounded-lg border border-line bg-surface px-3 text-[15px] text-ink"
       />
     </label>
+  );
+}
+
+/** Type in a result: one the parser missed, or every result of a report entered by hand. */
+function AddResult({ reportId, first, onAdded }: { reportId: number; first: boolean; onAdded: () => void }) {
+  const [open, setOpen] = useState(first);
+  const add = useMutation({
+    mutationFn: (body: Parameters<typeof api.addObservation>[1]) => api.addObservation(reportId, body),
+    onSuccess: () => onAdded(),
+  });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const text = (k: string) => String(f.get(k) ?? "").trim();
+    add.mutate(
+      { name: text("name"), value_text: text("value"), unit: text("unit") || undefined, ref_text: text("range") || undefined },
+      {
+        onSuccess: () => {
+          form.reset();
+          (form.elements.namedItem("name") as HTMLInputElement | null)?.focus();
+        },
+      },
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className="border-t border-line px-6 py-3">
+        <Button variant="ghost" className="min-h-9 px-3" onClick={() => setOpen(true)}>
+          + Add a result
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 border-t border-line bg-surface px-6 py-4" aria-label="Add a result">
+      <p className="m-0 text-[13px] text-muted">Type the result as it reads on the report. Vial works out the rest.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field name="name" label="Test" defaultValue="" placeholder="e.g. Ferritin" wide required />
+        <Field name="value" label="Result" defaultValue="" placeholder="e.g. 45" required />
+        <Field name="unit" label="Unit" defaultValue="" placeholder="e.g. ug/L" />
+        <Field name="range" label="Reference range" defaultValue="" placeholder="e.g. 30 - 400" />
+        <div className="flex gap-2">
+          <Button type="submit" disabled={add.isPending}>
+            Add
+          </Button>
+          {!first && (
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          )}
+        </div>
+      </div>
+      {add.isError && <p className="m-0 text-sm text-high">{add.error.message}</p>}
+    </form>
   );
 }

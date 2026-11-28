@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-28
+
+First release: a developer preview that runs in the browser from a Python package.
+
+### Added
+
+- Import lab report PDFs, parsed locally by vial-parser 0.2.1, and store them by content hash so a report can't be imported twice.
+- Review each draft report beside the original PDF, with the selected result highlighted on the page; correct, accept or remove results, then confirm.
+- Enter a report by hand, and add results the parser missed.
+- Overview of every marker's latest value, reference range, history and status, with a featured trend.
+- Per-marker trend charts on a time scale, converting units between labs where possible.
+- Life-events timeline, drawn on every trend chart.
+- Views: focus on a set of markers from eight condition templates or picked by hand, with short descriptions of each marker.
+- Your data page: data folder location, CSV export of results and events, and a complete backup download.
+- `vial` command that starts the server and opens the app; the built UI ships inside the package.
+- Local-only protection: requests for other host names and cross-site writes are refused.
+- Dark theme following the system setting.
+
+[Unreleased]: https://github.com/GarrySinghBr/vial/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/GarrySinghBr/vial/releases/tag/v0.1.0

@@ -15,6 +15,7 @@ import { Overview } from "./pages/Overview";
 import { Reports } from "./pages/Reports";
 import { Timeline } from "./pages/Timeline";
 import { EditView, NewView } from "./pages/ViewEditor";
+import { YourData } from "./pages/YourData";
 import "./styles.css";
 
 const rootRoute = createRootRoute({ component: Layout });
@@ -30,6 +31,7 @@ const routeTree = rootRoute.addChildren([
     },
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/timeline", component: Timeline }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/data", component: YourData }),
   createRoute({ getParentRoute: () => rootRoute, path: "/views/new", component: NewView }),
   createRoute({ getParentRoute: () => rootRoute, path: "/views/$viewId", component: EditView }),
   createRoute({ getParentRoute: () => rootRoute, path: "/import", component: Import }),

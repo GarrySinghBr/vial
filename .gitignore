@@ -20,3 +20,6 @@ Thumbs.db
 .idea/
 *.egg-info/
 build/
+
+# Built UI, produced by `npm run build` in frontend/
+backend/src/vial_server/static/

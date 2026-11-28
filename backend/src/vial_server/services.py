@@ -269,3 +269,46 @@ def marker_detail(session: Session, profile_id: int, key: str) -> Optional[Marke
         points=[p for p in points if p],
         unconvertible=sum(1 for p in points if p is None),
     )
+
+
+# --- Manual entry ------------------------------------------------------------------
+
+
+def create_manual_report(
+    session: Session, profile: Profile, collected_on: date, lab: Optional[str]
+) -> Report:
+    """A draft report with no document, for results typed in by hand."""
+    report = Report(profile=profile, status="draft", collected_on=collected_on, lab=lab or None)
+    session.add(report)
+    session.commit()
+    return report
+
+
+def add_observation(
+    report: Report,
+    *,
+    name: str,
+    value_text: str,
+    unit: Optional[str] = None,
+    ref_text: Optional[str] = None,
+    flag: Optional[str] = None,
+) -> Observation:
+    """A result typed in by a person: stored as printed, then normalized the
+    same way a parsed result is, with the flag computed from the range when
+    none is given."""
+    obs = Observation(
+        position=max((o.position for o in report.observations), default=-1) + 1,
+        display_name=name,
+        value_text=value_text,
+        raw_name=name,
+        raw_value=value_text,
+        raw_unit=unit or None,
+        raw_range=ref_text or None,
+        raw_flag=flag or None,
+        issues=[],
+    )
+    report.observations.append(obs)
+    correct_observation(
+        obs, name=name, value_text=value_text, unit=unit or "", ref_text=ref_text or "", flag=flag
+    )
+    return obs

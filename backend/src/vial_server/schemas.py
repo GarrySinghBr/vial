@@ -220,3 +220,32 @@ class ViewOut(ORM):
 
 def issues_of(raw: list[dict[str, Any]] | None) -> list[Issue]:
     return [Issue(**i) for i in raw or []]
+
+
+# --- Manual entry and your data --------------------------------------------------
+
+
+class ReportCreate(BaseModel):
+    """A report entered by hand."""
+
+    collected_on: date
+    lab: Optional[str] = Field(None, max_length=200)
+
+
+class ObservationCreate(BaseModel):
+    """A result typed in by a person, as it reads on the report."""
+
+    name: str = Field(min_length=1, max_length=300)
+    value_text: str = Field(min_length=1, max_length=200)
+    unit: Optional[str] = Field(None, max_length=50)
+    ref_text: Optional[str] = Field(None, max_length=200)
+    flag: Optional[Literal["H", "L", "HH", "LL", "A"]] = None
+
+
+class AboutOut(BaseModel):
+    version: str
+    parser_version: str
+    data_dir: str
+    data_size: int
+    reports: int
+    documents: int

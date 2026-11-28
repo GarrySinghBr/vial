@@ -6,26 +6,29 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from vial_parser.normalize import analytes as catalog
 
-from . import services, templates
+from . import exports, services, templates
 from .config import Settings
 from .db import get_session
 from .models import Document, Event, Observation, Profile, Report, View
 from .schemas import (
+    AboutOut,
     AnalyteOut,
     EventIn,
     EventOut,
     EventUpdate,
     MarkerDetail,
     MarkerSummary,
+    ObservationCreate,
     ObservationOut,
     ObservationUpdate,
     ProfileIn,
     ProfileOut,
+    ReportCreate,
     ReportDetail,
     ReportSummary,
     ReportUpdate,
@@ -421,3 +424,69 @@ def delete_event(event_id: int, session: Session = Depends(get_session)):
     session.delete(_event(session, event_id))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Manual entry ------------------------------------------------------------------
+
+
+@router.post("/reports", response_model=ReportDetail, status_code=status.HTTP_201_CREATED)
+def create_report(
+    body: ReportCreate, profile_id: Optional[int] = None, session: Session = Depends(get_session)
+):
+    """Start a report by hand, for a lab format Vial can't read."""
+    report = services.create_manual_report(
+        session, _profile(session, profile_id), body.collected_on, body.lab
+    )
+    return _detail(_report(session, report.id))
+
+
+@router.post(
+    "/reports/{report_id}/observations", response_model=ObservationOut, status_code=status.HTTP_201_CREATED
+)
+def add_observation(report_id: int, body: ObservationCreate, session: Session = Depends(get_session)):
+    """Add a result the parser missed, or one typed in for a manual report."""
+    report = _report(session, report_id)
+    obs = services.add_observation(report, **body.model_dump())
+    session.commit()
+    return _observation_out(obs)
+
+
+# --- Your data -----------------------------------------------------------------------
+
+
+@router.get("/about", response_model=AboutOut)
+def about(session: Session = Depends(get_session), settings: Settings = Depends(get_settings)):
+    from importlib.metadata import version
+
+    return AboutOut(
+        version=version("vial-server"),
+        parser_version=version("vial-parser"),
+        data_dir=str(settings.data_dir),
+        data_size=exports.folder_size(settings.data_dir),
+        reports=len(session.scalars(select(Report.id)).all()),
+        documents=len(session.scalars(select(Document.id)).all()),
+    )
+
+
+def _download(content: str | bytes, filename: str, media_type: str) -> Response:
+    return Response(
+        content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
+@router.get("/export/results.csv", response_class=PlainTextResponse)
+def export_results(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    csv_text = exports.results_csv(session, _profile(session, profile_id).id)
+    return _download(csv_text, "vial-results.csv", "text/csv; charset=utf-8")
+
+
+@router.get("/export/events.csv", response_class=PlainTextResponse)
+def export_events(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    csv_text = exports.events_csv(session, _profile(session, profile_id).id)
+    return _download(csv_text, "vial-events.csv", "text/csv; charset=utf-8")
+
+
+@router.get("/export/backup.zip")
+def export_backup(settings: Settings = Depends(get_settings)):
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return _download(exports.backup_zip(settings), f"vial-backup-{stamp}.zip", "application/zip")

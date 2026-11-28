@@ -132,6 +132,15 @@ export interface MarkerView {
   markers: string[];
 }
 
+export interface About {
+  version: string;
+  parser_version: string;
+  data_dir: string;
+  data_size: number;
+  reports: number;
+  documents: number;
+}
+
 export class ApiError extends Error {
   status: number;
   body: { detail?: unknown; report_id?: number | null };
@@ -186,6 +195,19 @@ export const api = {
   updateView: (id: number, body: { name?: string; markers?: string[] }) =>
     request<MarkerView>(`/views/${id}`, json("PATCH", body)),
   deleteView: (id: number) => request<void>(`/views/${id}`, { method: "DELETE" }),
+
+  createReport: (body: { collected_on: string; lab?: string }) => request<ReportDetail>("/reports", json("POST", body)),
+  addObservation: (
+    reportId: number,
+    body: { name: string; value_text: string; unit?: string; ref_text?: string },
+  ) => request<Observation>(`/reports/${reportId}/observations`, json("POST", body)),
+
+  about: () => request<About>("/about"),
+  exportUrls: {
+    results: "/api/export/results.csv",
+    events: "/api/export/events.csv",
+    backup: "/api/export/backup.zip",
+  },
 
   events: () => request<LifeEvent[]>("/events"),
   createEvent: (body: LifeEventInput) => request<LifeEvent>("/events", json("POST", body)),
