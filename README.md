@@ -1,17 +1,20 @@
 # Vial
 
+[![CI](https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml/badge.svg)](https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series out.
 
 Vial parses reports from any lab with [vial-parser](https://github.com/GarrySinghBr/vial-parser), stores the history on your machine, and tracks each biomarker against its reference range, your baseline and your life events.
 
-> **Status: planning.** The app hasn't been built yet. The parsing engine, [vial-parser](https://github.com/GarrySinghBr/vial-parser), is under active development first. This README describes what the app will be.
+> **Status: early development.** Importing, reviewing and charting reports works end to end in the browser. Desktop packaging and most of the planned features below are still to come.
 
 ## Contents
 
 - [Why](#why)
-- [Planned features](#planned-features)
+- [Features](#features)
+- [Getting started](#getting-started)
 - [Architecture](#architecture)
-- [Tech stack](#tech-stack)
 - [Design](#design)
 - [Roadmap](#roadmap)
 - [Privacy](#privacy)
@@ -23,80 +26,130 @@ Lab results arrive as one PDF per visit, each in its lab's own format. Seeing ho
 
 Vial was started to track results while managing celiac disease, and is built for anyone who follows their own lab work over time.
 
-## Planned features
+## Features
 
-**Import**
-- Import lab report PDFs from multiple labs and regions, parsed by vial-parser
-- A review step for anything the parser is unsure of, with the source highlighted on the original report
-- Photo and scan import (once vial-parser supports OCR)
+**Available now**
+- Import a lab report PDF; it is parsed locally and saved as a draft
+- Review every result beside the original report, with the source of the selected result highlighted on the page
+- Correct names, values, units and ranges; corrections are re-normalized and flags recomputed
+- Confirm a report to add it to your history
+- Overview of every marker's latest value, reference range, history and status
+- Per-marker trend charts, with results from different labs converted to one unit where possible
 
-**Understand**
-- Trend charts per marker, with reference ranges and your own baseline
-- A life-events timeline (diet changes, supplements, medication, symptoms) overlaid on every chart
-- Condition profiles that pin the markers that matter for a condition, starting with celiac disease
+**Planned**
+- Life-events timeline (diet changes, supplements, medication, symptoms) overlaid on every chart
+- Condition profiles that pin the markers that matter, starting with celiac disease
 - Alerts for results drifting steadily in one direction, even while still in range
-- Plain-language descriptions of each marker, clearly marked as information rather than medical advice
+- A one-page summary for doctor visits
+- Multiple profiles, retest reminders, encrypted backup, CSV and FHIR export
+- Photo and scan import, once vial-parser supports OCR
+- A desktop app
 
-**Share and keep**
-- A one-page summary for doctor visits: what changed, what's out of range, questions to ask
-- Retest reminders
-- Multiple profiles, for family members
-- Encrypted backup, and export to CSV and FHIR
+## Getting started
+
+Requirements: Python 3.11+ and Node 20+.
+
+```bash
+git clone https://github.com/GarrySinghBr/vial.git
+cd vial
+
+# Backend
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+
+# Frontend
+cd ../frontend
+npm install
+npm run build
+```
+
+Then start the server, which also serves the built frontend:
+
+```bash
+cd backend
+python -m vial_server
+```
+
+and open <http://127.0.0.1:8750>.
+
+### Development
+
+Run the API and the Vite dev server side by side; the dev server proxies `/api` to the backend and reloads on changes.
+
+```bash
+cd backend && python -m vial_server      # API on 127.0.0.1:8750
+cd frontend && npm run dev               # UI on localhost:5173
+```
+
+| Command | Where | What |
+|---|---|---|
+| `pytest` | `backend/` | API tests, using synthetic reports from vial-parser |
+| `ruff check . && ruff format --check .` | `backend/` | Lint and formatting |
+| `npm run build` | `frontend/` | Type-check and production build |
+| `npm run lint` | `frontend/` | Lint |
+
+To work on vial-parser at the same time, clone it next to this repository and install it in place: `pip install -e "../../vial-parser[synth]"` from `backend/`.
+
+### Configuration
+
+| Variable | Default | |
+|---|---|---|
+| `VIAL_DATA_DIR` | your platform's per-user data folder | Where the database and imported PDFs are kept |
+| `VIAL_HOST` | `127.0.0.1` | Interface to bind. Vial is meant to be reached only from this computer. |
+| `VIAL_PORT` | `8750` | |
 
 ## Architecture
 
 ```
-┌──────────────────────────────── Vial (desktop app) ───────────────────────────────┐
-│                                                                                   │
-│   React UI  ◀──── HTTP (localhost) ────▶  FastAPI backend  ──▶  SQLite            │
-│                                               │                                   │
-│                                               ▼                                   │
-│                                          vial-parser  (pinned dependency)         │
-└───────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────── Vial ─────────────────────────────────┐
+│                                                                       │
+│   React UI  ◀── HTTP (localhost) ──▶  FastAPI backend  ──▶  SQLite    │
+│                                            │                          │
+│                                            ▼                          │
+│                                  vial-parser (pinned)                 │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
-- **vial-parser** is a separate project with its own releases. Vial depends on a pinned version and stores both the raw printed values and the normalized ones, so improvements to normalization can be re-applied to past reports.
-- **The backend** owns persistence, history, alerts and exports.
-- **The UI** talks only to the local backend.
-- **Packaging** bundles everything into a desktop app; nothing leaves the machine.
+| Part | Path | Responsibility |
+|---|---|---|
+| Backend | [`backend/`](backend) | Import, review and history API; storage; migrations run automatically at startup |
+| Frontend | [`frontend/`](frontend) | The web UI |
+| Parser | [vial-parser](https://github.com/GarrySinghBr/vial-parser) | Reading reports into standard results; a pinned dependency with its own releases |
 
-## Tech stack
+- **Reports** start as drafts and only count towards history once confirmed.
+- **Results** keep the raw printed text next to the normalized values, so normalization can be re-applied to old reports as vial-parser improves.
+- **Imported PDFs** are stored by content hash in the data folder, so the same report can't be imported twice.
 
 | Layer | Choice |
 |---|---|
-| UI | React, TypeScript, Vite, TanStack Router and Query, Tailwind CSS, shadcn/ui |
-| Charts | Recharts or visx |
+| UI | React, TypeScript, Vite, TanStack Router and Query, Tailwind CSS |
+| Charts | Recharts, plus small custom SVG for range bars and sparklines |
+| PDF viewing | pdf.js |
 | Backend | Python, FastAPI, SQLAlchemy, Alembic |
 | Database | SQLite |
-| Parsing | [vial-parser](https://github.com/GarrySinghBr/vial-parser) |
-| Desktop packaging | Tauri, with the backend bundled alongside |
+| Desktop packaging | Tauri, planned |
 
 ## Design
 
-The visual identity, *Specimen*, is based on blood collection tubes, whose cap colours indicate the kind of test:
+Warm ivory and slate with a single clay accent, serif display type (Source Serif 4) over a sans-serif interface (Geist), and a plain serif wordmark. Fonts are bundled, so nothing is fetched from the web. A dark theme follows the system setting.
 
-| Cap colour | Used for |
-|---|---|
-| Lavender | Hematology |
-| Gold | Chemistry |
-| Light blue | Coagulation |
-| Grey | Glucose |
-| Green | Electrolytes |
-
-Panels and markers carry their tube colour throughout the app. Status colours (high, low, critical) are a separate palette, so a category is never confused with an abnormal result. The base is a warm off-white with near-black text, with a garnet brand colour used sparingly. Numbers use tabular figures so values line up in columns.
+Status is never shown by colour alone: low and high results use blue and orange together with ▼ / ▲ and a word.
 
 ## Roadmap
 
-1. **vial-parser foundation.** Document model, extractors, normalizer, evaluation harness. *(in progress)*
-2. **vial-parser coverage.** Synthetic test data, a generic table extractor, OCR, more lab formats.
-3. **App foundation.** Backend, database schema with migrations, import and review flow.
-4. **Core views.** Dashboard, report view, trends, compare.
-5. **Differentiators.** Life-events timeline, condition profiles, drift alerts, visit summaries.
-6. **Packaging.** Desktop builds, auto-update, encrypted backup.
+1. **vial-parser foundation.** Document model, extractors, normalizer, evaluation harness. *(done)*
+2. **vial-parser coverage.** Synthetic test data and a generic table extractor *(done)*; OCR and more lab formats.
+3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends. *(done)*
+4. **Differentiators.** Life-events timeline, condition profiles, drift alerts, visit summaries.
+5. **Packaging.** Desktop builds, auto-update, encrypted backup.
 
 ## Privacy
 
-Lab results are personal health information. Vial is designed to run entirely on your own machine, with no account and no server. Anything that would send data elsewhere, such as an optional AI-assisted import, will be opt-in and clearly labelled.
+Lab results are personal health information. Vial runs entirely on your own machine, with no account and no server, and listens only on `127.0.0.1` by default. Anything that would send data elsewhere, such as an optional AI-assisted import, will be opt-in and clearly labelled.
+
+Never commit real lab reports or the data folder to this repository.
 
 ## Disclaimer
 

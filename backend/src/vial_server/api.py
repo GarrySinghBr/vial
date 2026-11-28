@@ -1,0 +1,261 @@
+"""HTTP routes, all under /api."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
+from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from . import services
+from .config import Settings
+from .db import get_session
+from .models import Document, Observation, Profile, Report
+from .schemas import (
+    MarkerDetail,
+    MarkerSummary,
+    ObservationOut,
+    ObservationUpdate,
+    ProfileIn,
+    ProfileOut,
+    ReportDetail,
+    ReportSummary,
+    ReportUpdate,
+    issues_of,
+)
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+
+router = APIRouter(prefix="/api")
+
+
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def _profile(session: Session, profile_id: Optional[int]) -> Profile:
+    if profile_id is None:
+        return services.default_profile(session)
+    profile = session.get(Profile, profile_id)
+    if profile is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "profile not found")
+    return profile
+
+
+def _report(session: Session, report_id: int) -> Report:
+    report = session.get(
+        Report, report_id, options=[selectinload(Report.observations), selectinload(Report.document)]
+    )
+    if report is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "report not found")
+    return report
+
+
+def _observation_out(obs: Observation) -> ObservationOut:
+    data = {c: getattr(obs, c) for c in ObservationOut.model_fields if c not in ("issues", "needs_review")}
+    return ObservationOut(**data, issues=issues_of(obs.issues), needs_review=obs.needs_review)
+
+
+def _summary(report: Report) -> ReportSummary:
+    return ReportSummary(
+        id=report.id,
+        profile_id=report.profile_id,
+        status=report.status,
+        collected_on=report.collected_on,
+        reported_on=report.reported_on,
+        lab=report.lab,
+        document_id=report.document_id,
+        filename=report.document.filename if report.document else None,
+        created_at=report.created_at,
+        **services.counts(report),
+    )
+
+
+def _detail(report: Report) -> ReportDetail:
+    return ReportDetail(
+        **_summary(report).model_dump(),
+        requested_on=report.requested_on,
+        ordering_physician=report.ordering_physician,
+        locale=report.locale,
+        extractor=report.extractor,
+        extractor_score=report.extractor_score,
+        parser_version=report.parser_version,
+        confirmed_at=report.confirmed_at,
+        observations=[_observation_out(o) for o in report.observations],
+    )
+
+
+@router.get("/health")
+def health() -> dict[str, str]:
+    from importlib.metadata import version
+
+    return {"status": "ok", "parser_version": version("vial-parser")}
+
+
+# --- Profiles ----------------------------------------------------------------
+
+
+@router.get("/profiles", response_model=list[ProfileOut])
+def list_profiles(session: Session = Depends(get_session)):
+    services.default_profile(session)
+    return session.scalars(select(Profile).order_by(Profile.id)).all()
+
+
+@router.post("/profiles", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
+def create_profile(body: ProfileIn, session: Session = Depends(get_session)):
+    profile = Profile(**body.model_dump())
+    session.add(profile)
+    session.commit()
+    return profile
+
+
+# --- Imports -----------------------------------------------------------------
+
+
+@router.post("/imports", response_model=ReportDetail, status_code=status.HTTP_201_CREATED)
+async def import_report(
+    file: UploadFile = File(...),
+    profile_id: Optional[int] = None,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+):
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "file is larger than 25 MB")
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "only PDF lab reports are supported")
+    profile = _profile(session, profile_id)
+    try:
+        report = services.import_pdf(session, settings, profile, file.filename or "report.pdf", data)
+    except services.DuplicateDocument as e:
+        return JSONResponse(
+            {"detail": "this report has already been imported", "report_id": e.report_id},
+            status_code=status.HTTP_409_CONFLICT,
+        )
+    except services.UnreadableDocument as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
+    return _detail(_report(session, report.id))
+
+
+# --- Reports -----------------------------------------------------------------
+
+
+@router.get("/reports", response_model=list[ReportSummary])
+def list_reports(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    profile = _profile(session, profile_id)
+    stmt = (
+        select(Report)
+        .where(Report.profile_id == profile.id)
+        .options(selectinload(Report.observations), selectinload(Report.document))
+        .order_by(Report.collected_on.desc().nulls_first(), Report.id.desc())
+    )
+    return [_summary(r) for r in session.scalars(stmt)]
+
+
+@router.get("/reports/{report_id}", response_model=ReportDetail)
+def get_report(report_id: int, session: Session = Depends(get_session)):
+    return _detail(_report(session, report_id))
+
+
+@router.patch("/reports/{report_id}", response_model=ReportDetail)
+def update_report(report_id: int, body: ReportUpdate, session: Session = Depends(get_session)):
+    report = _report(session, report_id)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(report, field, value)
+    session.commit()
+    return _detail(_report(session, report_id))
+
+
+@router.post("/reports/{report_id}/confirm", response_model=ReportDetail)
+def confirm_report(report_id: int, session: Session = Depends(get_session)):
+    report = _report(session, report_id)
+    if report.collected_on is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "set the collection date before confirming"
+        )
+    if not report.observations:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "a report needs at least one result")
+    report.status = "confirmed"
+    report.confirmed_at = datetime.now(timezone.utc)
+    session.commit()
+    return _detail(_report(session, report_id))
+
+
+@router.delete("/reports/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_report(
+    report_id: int, session: Session = Depends(get_session), settings: Settings = Depends(get_settings)
+):
+    report = _report(session, report_id)
+    document = report.document
+    session.delete(report)
+    if document is not None:
+        (settings.data_dir / document.stored_path).unlink(missing_ok=True)
+        session.delete(document)
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/documents/{document_id}/file")
+def document_file(
+    document_id: int, session: Session = Depends(get_session), settings: Settings = Depends(get_settings)
+):
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "document not found")
+    path = (settings.data_dir / document.stored_path).resolve()
+    if settings.data_dir.resolve() not in path.parents or not path.exists():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "document file is missing")
+    return FileResponse(path, media_type=document.content_type, filename=document.filename)
+
+
+# --- Observations ------------------------------------------------------------
+
+
+@router.patch("/observations/{observation_id}", response_model=ObservationOut)
+def update_observation(observation_id: int, body: ObservationUpdate, session: Session = Depends(get_session)):
+    obs = session.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "result not found")
+    services.correct_observation(obs, **body.model_dump(exclude_unset=True))
+    session.commit()
+    return _observation_out(obs)
+
+
+@router.post("/observations/{observation_id}/accept", response_model=ObservationOut)
+def accept_observation(observation_id: int, session: Session = Depends(get_session)):
+    """Mark a flagged result as checked by a person, as printed."""
+    obs = session.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "result not found")
+    obs.edited = True
+    session.commit()
+    return _observation_out(obs)
+
+
+@router.delete("/observations/{observation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_observation(observation_id: int, session: Session = Depends(get_session)):
+    obs = session.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "result not found")
+    session.delete(obs)
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Markers -----------------------------------------------------------------
+
+
+@router.get("/markers", response_model=list[MarkerSummary])
+def list_markers(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    return services.markers(session, _profile(session, profile_id).id)
+
+
+@router.get("/markers/{key}", response_model=MarkerDetail)
+def get_marker(key: str, profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    detail = services.marker_detail(session, _profile(session, profile_id).id, key)
+    if detail is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no confirmed results for this marker")
+    return detail

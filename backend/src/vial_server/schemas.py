@@ -1,0 +1,148 @@
+"""API request and response models."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProfileOut(ORM):
+    id: int
+    name: str
+    sex: Optional[str]
+    birth_year: Optional[int]
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    sex: Optional[Literal["M", "F"]] = None
+    birth_year: Optional[int] = Field(None, ge=1900, le=2100)
+
+
+class Issue(BaseModel):
+    code: str
+    message: str
+
+
+class ObservationOut(ORM):
+    id: int
+    position: int
+    analyte_id: Optional[str]
+    loinc: Optional[str]
+    display_name: str
+    value: Optional[float]
+    value_text: str
+    comparator: Optional[str]
+    unit: Optional[str]
+    ref_low: Optional[float]
+    ref_high: Optional[float]
+    ref_text: Optional[str]
+    flag: Optional[str]
+    panel: Optional[str]
+    group_name: Optional[str]
+    notes: Optional[str]
+    raw_name: str
+    raw_value: str
+    raw_unit: Optional[str]
+    raw_range: Optional[str]
+    raw_flag: Optional[str]
+    page: Optional[int]
+    bbox: Optional[dict[str, float]]
+    confidence: float
+    issues: list[Issue]
+    edited: bool
+    needs_review: bool
+
+
+class ObservationUpdate(BaseModel):
+    """A person's correction. Fields left out are unchanged."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=300)
+    value_text: Optional[str] = Field(None, min_length=1, max_length=200)
+    unit: Optional[str] = Field(None, max_length=50)
+    ref_text: Optional[str] = Field(None, max_length=200)
+    flag: Optional[Literal["H", "L", "HH", "LL", "A", ""]] = None
+
+
+class ReportSummary(ORM):
+    id: int
+    profile_id: int
+    status: str
+    collected_on: Optional[date]
+    reported_on: Optional[date]
+    lab: Optional[str]
+    document_id: Optional[int]
+    filename: Optional[str] = None
+    created_at: datetime
+    observation_count: int = 0
+    needs_review_count: int = 0
+    out_of_range_count: int = 0
+
+
+class ReportDetail(ReportSummary):
+    requested_on: Optional[date]
+    ordering_physician: Optional[str]
+    locale: Optional[str]
+    extractor: Optional[str]
+    extractor_score: Optional[float]
+    parser_version: Optional[str]
+    confirmed_at: Optional[datetime]
+    observations: list[ObservationOut]
+
+
+class ReportUpdate(BaseModel):
+    collected_on: Optional[date] = None
+    reported_on: Optional[date] = None
+    lab: Optional[str] = Field(None, max_length=200)
+    ordering_physician: Optional[str] = Field(None, max_length=200)
+
+
+class MarkerPoint(BaseModel):
+    report_id: int
+    observation_id: int
+    collected_on: date
+    value: Optional[float]
+    value_text: str
+    unit: Optional[str]
+    ref_low: Optional[float]
+    ref_high: Optional[float]
+    flag: Optional[str]
+    converted: bool = Field(False, description="True if value and range were converted from another unit")
+
+
+class MarkerSummary(BaseModel):
+    key: str = Field(description="analyte id, or 'name:<name>' for unrecognized analytes")
+    analyte_id: Optional[str]
+    name: str
+    panel: Optional[str]
+    unit: Optional[str]
+    latest: MarkerPoint
+    count: int
+    history: list[Optional[float]] = Field(
+        description="Values in the display unit, oldest first, for sparklines"
+    )
+
+
+class MarkerDetail(BaseModel):
+    key: str
+    analyte_id: Optional[str]
+    loinc: Optional[str]
+    name: str
+    unit: Optional[str]
+    points: list[MarkerPoint]
+    unconvertible: int = Field(0, description="Points left out because their unit couldn't be converted")
+
+
+class ImportError(BaseModel):
+    detail: str
+    report_id: Optional[int] = None
+
+
+def issues_of(raw: list[dict[str, Any]] | None) -> list[Issue]:
+    return [Issue(**i) for i in raw or []]
