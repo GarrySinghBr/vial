@@ -1,16 +1,6 @@
 from __future__ import annotations
 
-import pytest
-from vial_parser.normalize import units
-
 from .conftest import upload
-
-# Cell counts per microlitre (US) vs per litre (SI) convert only from
-# vial-parser 0.2.1 onwards.
-needs_scale_conversions = pytest.mark.skipif(
-    units.canonical_unit("x10E3/uL") != "10*3/uL",
-    reason="needs vial-parser >= 0.2.1 for per-microlitre cell count conversions",
-)
 
 
 def _confirm(client, report_id):
@@ -124,7 +114,6 @@ def test_only_confirmed_reports_count_as_history(client, synthetic):
     assert {m["key"] for m in markers} >= {o["analyte_id"] for o in report["observations"] if o["analyte_id"]}
 
 
-@needs_scale_conversions
 def test_marker_history_converts_units_across_labs(client, synthetic):
     """A US report (mg/dL) and an Ontario report (umol/L) chart on one scale."""
     reports = []

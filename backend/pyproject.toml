@@ -9,7 +9,7 @@ description = "Local API server for Vial: imports lab reports, stores results, s
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
-    "vial-parser @ git+https://github.com/GarrySinghBr/vial-parser@v0.2.0",
+    "vial-parser @ git+https://github.com/GarrySinghBr/vial-parser@v0.2.1",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "sqlalchemy>=2.0.36",
@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "vial-parser[synth] @ git+https://github.com/GarrySinghBr/vial-parser@v0.2.0",
+    "vial-parser[synth] @ git+https://github.com/GarrySinghBr/vial-parser@v0.2.1",
     "pytest>=8.3",
     "httpx>=0.28",
     "ruff>=0.8",
