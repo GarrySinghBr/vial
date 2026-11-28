@@ -109,6 +109,7 @@ class MarkerPoint(BaseModel):
     collected_on: date
     value: Optional[float]
     value_text: str
+    comparator: Optional[str] = None
     unit: Optional[str]
     ref_low: Optional[float]
     ref_high: Optional[float]

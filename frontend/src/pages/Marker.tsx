@@ -3,7 +3,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { api } from "../api";
 import { TrendChart } from "../components/charts";
 import { Card, PageHeader, Spinner, StatusFlag } from "../components/ui";
-import { formatDate, formatNumber, formatUnit, rangeText } from "../format";
+import { formatDate, formatUnit, formatValue, rangeText } from "../format";
 
 export function Marker() {
   const { key } = useParams({ from: "/markers/$key" });
@@ -30,12 +30,12 @@ export function Marker() {
           {latest && (
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="font-serif text-6xl leading-none">
-                {latest.value !== null ? formatNumber(latest.value) : latest.value_text}
+                {formatValue(latest.value, latest.comparator, latest.value_text)}
               </span>
               <span className="text-[15px] text-muted">
                 {formatUnit(m.unit)} on {formatDate(latest.collected_on)}
               </span>
-              <StatusFlag flag={latest.flag} />
+              <StatusFlag flag={latest.flag} hasRange={latest.ref_low !== null || latest.ref_high !== null} />
             </div>
           )}
           <TrendChart points={m.points} unit={m.unit} />
@@ -62,9 +62,9 @@ export function Marker() {
                   </span>
                   <span className="flex flex-col items-end">
                     <span className="tabular text-lg font-medium">
-                      {p.value !== null ? formatNumber(p.value) : p.value_text}
+                      {formatValue(p.value, p.comparator, p.value_text)}
                     </span>
-                    <StatusFlag flag={p.flag} />
+                    <StatusFlag flag={p.flag} hasRange={p.ref_low !== null || p.ref_high !== null} />
                   </span>
                 </Link>
               </li>

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { api, type MarkerSummary } from "../api";
 import { RangeBar, Sparkline, TrendChart } from "../components/charts";
 import { Card, EmptyState, PageHeader, Spinner, Stat, StatusFlag } from "../components/ui";
-import { formatDate, formatNumber, formatPanel, formatUnit, rangeText } from "../format";
+import { formatDate, formatNumber, formatPanel, formatUnit, formatValue, rangeText } from "../format";
 
 export function Overview() {
   const markers = useQuery({ queryKey: ["markers"], queryFn: api.markers });
@@ -64,10 +64,27 @@ export function Overview() {
   );
 }
 
-/** The marker most worth a closer look: out of range first, then the longest history. */
+/**
+ * The marker most worth a closer look, in order: out of range now; back in
+ * range since the previous result; otherwise the biggest recent change,
+ * measured against the width of its reference range.
+ */
 function pickFeatured(markers: MarkerSummary[]): MarkerSummary | null {
-  const charted = markers.filter((m) => m.count > 1);
-  return charted.find((m) => m.latest.flag) ?? [...charted].sort((a, b) => b.count - a.count)[0] ?? null;
+  const charted = markers.filter((m) => m.history.filter((v) => v !== null).length > 1);
+  const outside = (v: number, m: MarkerSummary) =>
+    (m.latest.ref_high !== null && v > m.latest.ref_high) || (m.latest.ref_low !== null && v < m.latest.ref_low);
+  const previous = (m: MarkerSummary) => m.history.filter((v): v is number => v !== null).at(-2) as number;
+  const change = (m: MarkerSummary) => {
+    const { ref_low, ref_high, value } = m.latest;
+    const span = ref_low !== null && ref_high !== null ? ref_high - ref_low : Math.abs(ref_high ?? ref_low ?? previous(m)) || 1;
+    return Math.abs((value ?? 0) - previous(m)) / span;
+  };
+  return (
+    charted.find((m) => m.latest.flag) ??
+    charted.find((m) => !m.latest.flag && outside(previous(m), m)) ??
+    [...charted].sort((a, b) => change(b) - change(a))[0] ??
+    null
+  );
 }
 
 function MarkerTable({ markers }: { markers: MarkerSummary[] }) {
@@ -106,7 +123,7 @@ function MarkerTable({ markers }: { markers: MarkerSummary[] }) {
                   </td>
                   <td className="px-3 py-3.5 whitespace-nowrap">
                     <span className={`tabular text-lg font-medium ${tone}`}>
-                      {m.latest.value !== null ? formatNumber(m.latest.value) : m.latest.value_text}
+                      {formatValue(m.latest.value, m.latest.comparator, m.latest.value_text)}
                     </span>{" "}
                     <span className="text-xs text-muted">{formatUnit(m.unit)}</span>
                   </td>
@@ -126,7 +143,7 @@ function MarkerTable({ markers }: { markers: MarkerSummary[] }) {
                     <Sparkline values={m.history} />
                   </td>
                   <td className="py-3.5 pr-6 pl-3">
-                    <StatusFlag flag={m.latest.flag} />
+                    <StatusFlag flag={m.latest.flag} hasRange={m.latest.ref_low !== null || m.latest.ref_high !== null} />
                   </td>
                 </tr>
               );
@@ -148,7 +165,7 @@ function FeaturedTrend({ marker }: { marker: MarkerSummary }) {
           {marker.name}
         </Link>
         <div className="flex items-baseline gap-2.5">
-          <span className="font-serif text-5xl leading-none">{formatNumber(marker.latest.value)}</span>
+          <span className="font-serif text-5xl leading-none">{formatValue(marker.latest.value, marker.latest.comparator, marker.latest.value_text)}</span>
           <span className="text-sm text-muted">
             {formatUnit(marker.unit)}
             {first !== undefined && first !== marker.latest.value ? `, from ${formatNumber(first)}` : ""}

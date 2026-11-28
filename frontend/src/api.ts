@@ -69,6 +69,7 @@ export interface MarkerPoint {
   collected_on: string;
   value: number | null;
   value_text: string;
+  comparator: string | null;
   unit: string | null;
   ref_low: number | null;
   ref_high: number | null;

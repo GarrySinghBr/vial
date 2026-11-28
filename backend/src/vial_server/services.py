@@ -213,6 +213,7 @@ def _point(obs: Observation, unit: Optional[str]) -> Optional[MarkerPoint]:
         collected_on=obs.report.collected_on,
         value=None if value is None else round(value, 4),
         value_text=obs.value_text,
+        comparator=obs.comparator,
         unit=unit if converted else obs.unit,
         ref_low=low,
         ref_high=high,

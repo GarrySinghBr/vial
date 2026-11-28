@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { api, type Observation, type ReportDetail } from "../api";
 import { PdfPreview } from "../components/PdfPreview";
 import { Button, Card, PageHeader, Spinner, StatusFlag } from "../components/ui";
-import { formatDate, formatNumber, formatPanel, formatUnit, rangeText } from "../format";
+import { formatDate, formatPanel, formatUnit, formatValue, namesDiffer, rangeText } from "../format";
 
 export function ReportReview() {
   const { reportId } = useParams({ from: "/reports/$reportId" });
@@ -175,12 +175,12 @@ function ObservationRow({
         >
           <span className="text-[15px] font-medium">{obs.display_name}</span>
           <span className="text-xs text-muted">
-            {obs.raw_name !== obs.display_name ? `Printed as "${obs.raw_name}"` : formatPanel(obs.panel)}
+            {namesDiffer(obs.raw_name, obs.display_name) ? `Printed as "${obs.raw_name}"` : formatPanel(obs.panel)}
           </span>
         </button>
         <span className="whitespace-nowrap">
           <span className={`tabular text-lg font-medium ${tone}`}>
-            {obs.value !== null ? `${obs.comparator ?? ""}${formatNumber(obs.value)}` : obs.value_text}
+            {formatValue(obs.value, obs.comparator, obs.value_text)}
           </span>{" "}
           <span className="text-xs text-muted">{formatUnit(obs.unit)}</span>
         </span>
@@ -188,7 +188,7 @@ function ObservationRow({
           {obs.ref_low !== null || obs.ref_high !== null ? rangeText(obs.ref_low, obs.ref_high) : obs.ref_text ?? "No range"}
         </span>
         <span>
-          <StatusFlag flag={obs.flag} />
+          <StatusFlag flag={obs.flag} hasRange={obs.ref_low !== null || obs.ref_high !== null} />
         </span>
         <div className="flex justify-end gap-1">
           {obs.needs_review && (

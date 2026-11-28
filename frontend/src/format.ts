@@ -31,6 +31,20 @@ export function formatPanel(panel: string | null | undefined): string {
   return panel === panel.toUpperCase() ? panel.charAt(0) + panel.slice(1).toLowerCase() : panel;
 }
 
+const COMPARATORS: Record<string, string> = { ">=": "≥", "<=": "≤", ">": ">", "<": "<" };
+
+/** A result as it should read, keeping a printed comparator: "≥120", "<0.5". */
+export function formatValue(value: number | null, comparator: string | null | undefined, text: string): string {
+  if (value === null) return text;
+  return `${comparator ? COMPARATORS[comparator] ?? comparator : ""}${formatNumber(value)}`;
+}
+
+/** True if a printed name differs from the canonical one by more than case and punctuation. */
+export function namesDiffer(printed: string, canonical: string): boolean {
+  const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return key(printed) !== key(canonical);
+}
+
 export function rangeText(low: number | null, high: number | null, unit?: string | null): string {
   const u = unit ? ` ${formatUnit(unit)}` : "";
   if (low !== null && high !== null) return `${formatNumber(low)}–${formatNumber(high)}${u}`;

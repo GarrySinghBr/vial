@@ -53,8 +53,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function StatusFlag({ flag }: { flag: Flag }) {
-  if (!flag) return <span className="text-[13px] text-muted">In range</span>;
+export function StatusFlag({ flag, hasRange = true }: { flag: Flag; hasRange?: boolean }) {
+  if (!flag) return <span className="text-[13px] text-muted">{hasRange ? "In range" : "No range"}</span>;
   const high = flag === "H" || flag === "HH";
   const low = flag === "L" || flag === "LL";
   const critical = flag === "HH" || flag === "LL";
