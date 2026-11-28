@@ -1,8 +1,8 @@
 # Vial
 
-A private, local-first app for tracking your blood work over time.
+A local-first lab results platform that turns lab report PDFs into a longitudinal, standardized record of your biomarkers.
 
-Upload the PDF your lab gives you. Vial reads it, standardizes the results, and shows how each marker changes across visits, alongside the things that might explain those changes: diet, supplements, medication, illness.
+Vial ingests reports from any lab through [vial-parser](https://github.com/GarrySinghBr/vial-parser), maps every result to a LOINC-coded analyte with consistent units, and keeps the full history on your own machine. Each biomarker is tracked against its reference range and your personal baseline, with life events such as diet changes, supplements and medication overlaid on the timeline.
 
 > **Status: planning.** The app hasn't been built yet. The parsing engine, [vial-parser](https://github.com/GarrySinghBr/vial-parser), is under active development first. This README describes what the app will be.
 
