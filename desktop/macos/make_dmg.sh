@@ -16,12 +16,14 @@ out="$here/dist/Vial-$version-macos.dmg"
 rm -f "$out"
 
 if command -v create-dmg >/dev/null; then
-  staging="$(mktemp -d)"
-  trap 'rm -rf "$staging"' EXIT
+  staging="$(mktemp -d)"   # becomes the disk image's contents
+  art="$(mktemp -d)"       # kept apart, so only the app is in the image
+  trap 'rm -rf "$staging" "$art"' EXIT
   cp -R "$app" "$staging/"
-  # Both resolutions in one file, so the background is sharp on Retina screens.
+  # Both resolutions in one file, so the background is sharp on Retina
+  # screens. Finder can't use a background whose name starts with a dot.
   tiffutil -cathidpicheck "$here/assets/dmg-background.png" "$here/assets/dmg-background@2x.png" \
-    -out "$staging/.background.tiff"
+    -out "$art/background.tiff"
   # Icon positions match the gaps left in the background (assets/make_installer_art.py).
   create-dmg \
     --volname "Vial $version" \
