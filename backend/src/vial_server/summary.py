@@ -187,6 +187,9 @@ def build(session: Session, profile: Profile, o: Options) -> Summary:
         groups.sort(key=lambda g: (g.title == "Other", g.title))
         for g in groups:
             g.rows.sort(key=lambda r: r.name.lower())
+        # Results typed in by hand have no panel; alone, "Other" says nothing.
+        if len(groups) == 1 and groups[0].title == "Other":
+            groups[0].title = "All markers"
 
     events: list[Event] = []
     if o.include_events and columns:

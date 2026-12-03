@@ -5,7 +5,8 @@ a marker's history instead:
 
 - steady_change: three or more results in a row moving the same way, toward
   a reference limit, by a meaningful share of the range (a quarter of its
-  width), while the latest is still in range.
+  width), with the latest still in range but already in the half of the
+  range nearest that limit.
 - near_limit: the latest result is in range but within a tenth of the
   range's width of a limit, and moved toward it since the previous result.
 - off_baseline: the latest result is far from your own usual value (the
@@ -76,6 +77,20 @@ def _run(values: list[float]) -> tuple[int, int]:
     return length, direction
 
 
+def _in_outer_half(value: float, direction: int, p: MarkerPoint) -> bool:
+    """Whether a value heading for a limit is already in the half of the
+    range nearest it. A result climbing from the bottom of its range toward
+    the middle is recovering, not drifting."""
+    if p.ref_low is not None and p.ref_high is not None:
+        middle = (p.ref_low + p.ref_high) / 2
+        return value >= middle if direction > 0 else value <= middle
+    if direction > 0 and p.ref_high is not None:
+        return value >= p.ref_high / 2
+    if direction < 0 and p.ref_low is not None:
+        return value <= p.ref_low * 2
+    return True
+
+
 def detect(points: list[MarkerPoint]) -> Optional[Alert]:
     """The alert worth raising for one marker's history (oldest first), if any."""
     if not points:
@@ -118,7 +133,11 @@ def detect(points: list[MarkerPoint]) -> Optional[Alert]:
         toward = (direction > 0 and latest.ref_high is not None) or (
             direction < 0 and latest.ref_low is not None
         )
-        if toward and abs(change) >= STEADY_MIN_SHARE * scale:
+        if (
+            toward
+            and abs(change) >= STEADY_MIN_SHARE * scale
+            and _in_outer_half(values[-1], direction, latest)
+        ):
             limit = latest.ref_high if direction > 0 else latest.ref_low
             word = "Rising" if direction > 0 else "Falling"
             return Alert(

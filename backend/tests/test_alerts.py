@@ -38,6 +38,12 @@ def test_steady_fall_toward_the_lower_limit():
     assert a and a.kind == "steady_change" and a.direction == "down"
 
 
+def test_recovering_toward_the_middle_is_not_drift():
+    # Climbing from the bottom of the range into the middle is good news.
+    assert detect(series([112, 118, 124, 129, 133], low=120, high=160, unit="g/L")) is None
+    assert detect(series([190, 230, 290, 340, 365], low=221, high=918, unit="pmol/L")) is None
+
+
 def test_steady_change_away_from_a_limit_is_not_drift():
     # Rising HDL with only a lower limit is moving away from trouble.
     assert detect(series([1.0, 1.2, 1.4, 1.6], low=1.0, unit="mmol/L")) is None

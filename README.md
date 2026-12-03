@@ -1,180 +1,92 @@
-# Vial
+<h1>Vial</h1>
 
-[![CI](https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml/badge.svg)](https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p>
+  <a href="https://github.com/GarrySinghBr/vial/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/GarrySinghBr/vial?include_prereleases&label=release"></a>
+  <a href="https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+</p>
 
-Local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series out.
+**Your lab results, as one history you can actually follow.**
 
-Vial parses reports from any lab with [vial-parser](https://github.com/GarrySinghBr/vial-parser), stores the history on your machine, and tracks each biomarker against its reference range, your baseline and your life events.
+Every blood test arrives as another PDF in another lab's format. Vial reads them, lines every result up over time, tells you when something is quietly drifting, and turns it all into one page for your doctor. It runs on your computer: no account, no cloud.
 
-> **Status: developer preview.** Vial runs as a desktop app on Windows and macOS, or in your browser from a Python package.
+<p>
+  <a href="https://github.com/GarrySinghBr/vial/releases/latest"><strong>Download for Windows or macOS</strong></a>
+</p>
 
-## Contents
+![The overview, focused on a celiac disease view: what's worth a look, every marker with its range and history, and a featured trend with life events](docs/screenshots/overview.png)
 
-- [Why](#why)
-- [Features](#features)
-- [Getting started](#getting-started)
-- [Architecture](#architecture)
-- [Design](#design)
-- [Roadmap](#roadmap)
-- [Privacy](#privacy)
-- [License](#license)
+## What Vial does
 
-## Why
+**Reads your reports.** Drop in the PDF from your lab. Vial pulls out every result, then shows each one beside the original page so you can check it before it joins your history. If your lab's format isn't supported yet, type the results in by hand.
 
-Lab results arrive as one PDF per visit, each in its lab's own format. Seeing how a marker such as ferritin has moved over two years means opening every PDF and copying numbers by hand, and comparing results across labs means reconciling different names and units.
+**Keeps one history across every lab.** Results from different labs and years line up marker by marker, with units converted where labs differ, so a value in mg/dL from one lab and mmol/L from another land on the same chart.
 
-Vial was started to track results while managing celiac disease, and is built for anyone who follows their own lab work over time.
+**Notices what a single report can't.** A lab flags a result only when it's outside the range. Vial also looks at your history and points out a marker that has risen steadily for several tests, one closing in on a limit, or one far from your usual value.
 
-## Features
+**Puts your life on the chart.** Note when you changed your diet, started a supplement or were ill, and it appears on every trend, so you can see what came before a change.
 
-**Available now**
-- Import a lab report PDF; it is parsed locally and saved as a draft
-- Enter a report by hand, or add a result the parser missed, for labs Vial can't read yet
-- Review every result beside the original report, with the source of the selected result highlighted on the page
-- Correct names, values, units and ranges; corrections are re-normalized and flags recomputed
-- Confirm a report to add it to your history
-- Overview of every marker's latest value, reference range, history and status
-- Per-marker trend charts, with results from different labs converted to one unit where possible
-- A timeline of life events (diet changes, medication, supplements, illness), drawn on every trend chart as a dashed line, or a shaded span for a period
-- Views that focus the overview on a set of markers: start from a condition template (celiac disease, iron status, blood sugar, cholesterol, kidney, liver, blood count, thyroid) or pick and order any markers yourself, with a short description of what each one measures
-- Drift alerts: a "Worth a look" list of results out of range, or still in range but moving steadily toward a limit, close to a limit, or far from your own usual value; dismissible until the next result
-- For your doctor: one summary instead of a stack of reports, with every result side by side by date, flags, direction of change, what's worth a look and your life events. Print it or save it as PDF, download everything as a zip (with the original reports if you like), open it as an email draft in your own mail app with the files attached, or copy it as text for a patient portal
-- Export every result and life event as CSV, and download a complete backup of your database and PDFs
+![A marker's trend, falling over two years after a gluten-free diet started, with an iron supplement shaded](docs/screenshots/marker.png)
 
-**Planned**
-- Multiple profiles, retest reminders, FHIR export
-- Photo and scan import, once vial-parser supports OCR
+**Focuses on what matters to you.** Views narrow everything to the markers for a condition: celiac disease, iron, blood sugar, cholesterol, kidney, liver, thyroid or a full blood count. Or pick your own. Each marker comes with a short plain-language note on what it measures.
 
-## Getting started
+**Brings it all to your doctor.** One summary replaces the stack of reports: every result side by side by date, what changed, what's worth a look, and your life events. Print it, save it as a PDF, attach it to an email from your own mail app, or download everything as a zip with the original reports.
 
-### Desktop app
+![The doctor summary: what's worth a look, life events, and every marker in one table with a column per report](docs/screenshots/doctor-summary.png)
 
-Download the installer for your system from the [latest release](https://github.com/GarrySinghBr/vial/releases/latest):
+**Stays yours.** Export everything to a spreadsheet or download a full backup at any time.
 
-| System | File |
+## Install
+
+Get the installer for your system from the [latest release](https://github.com/GarrySinghBr/vial/releases/latest).
+
+| | |
 |---|---|
-| Windows 10 or 11 | `Vial-<version>-windows-setup.exe`: installs for your user account, no administrator needed |
-| macOS on Apple silicon | `Vial-<version>-macos.dmg`: drag Vial to Applications |
+| **Windows 10 or 11** | `Vial-<version>-windows-setup.exe`. Installs for your account; no administrator rights needed. |
+| **macOS** (Apple silicon) | `Vial-<version>-macos.dmg`. Drag Vial to Applications. |
 
-The installers aren't code-signed yet, so your system warns the first time:
+The installers aren't code-signed yet, so the first launch shows a warning. On Windows, choose **More info**, then **Run anyway**. On macOS, open **System Settings → Privacy & Security** and choose **Open Anyway**.
 
-- **Windows:** "Windows protected your PC" → **More info** → **Run anyway**.
-- **macOS:** open **System Settings → Privacy & Security** and choose **Open Anyway**, or right-click Vial and choose **Open**.
+Updating keeps your data, and so does uninstalling.
 
-Uninstalling keeps your data. See [desktop/](desktop) for how the app is built.
+<details>
+<summary>Run it with Python instead</summary>
 
-### With Python
-
-Requirements: Python 3.11 or later, and Git (used to fetch vial-parser).
+Requires Python 3.11 or later and Git.
 
 ```bash
-python -m venv vial-env
-source vial-env/bin/activate        # Windows: vial-env\Scripts\activate
 pip install https://github.com/GarrySinghBr/vial/releases/download/v0.3.0/vial_server-0.3.0-py3-none-any.whl
 vial
 ```
 
-`vial` starts the server and opens <http://127.0.0.1:8750> in your browser. Press Ctrl+C to stop it. Your data stays in the folder shown on the **Your data** page, the same folder the desktop app uses.
+`vial` opens Vial in your browser and uses the same data as the desktop app.
 
-### From source
+</details>
 
-Requirements: Python 3.11+, Node 20+ and Git.
+## Which reports work
 
-```bash
-git clone https://github.com/GarrySinghBr/vial.git
-cd vial/backend
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-cd ../frontend
-npm install
-npm run build                      # writes the UI into backend/src/vial_server/static
-cd ../backend
-vial
-```
+Vial reads text PDFs, the kind most labs and patient portals provide.
 
-### Development
+- **Read with a dedicated template:** GDML reports (Ontario, Canada).
+- **Read by the general table reader:** most reports laid out as a results table, in English, French or German.
+- **Not yet:** scanned or photographed reports. Enter those by hand for now.
 
-Run the API and the Vite dev server side by side; the dev server proxies `/api` to the backend and reloads on changes.
-
-```bash
-cd backend && vial --no-browser          # API on 127.0.0.1:8750
-cd frontend && npm run dev               # UI on localhost:5173
-```
-
-| Command | Where | What |
-|---|---|---|
-| `pytest` | `backend/` | API tests, using synthetic reports from vial-parser |
-| `ruff check . && ruff format --check .` | `backend/` | Lint and formatting |
-| `npm run build` | `frontend/` | Type-check and build the UI into the Python package |
-| `npm run lint` | `frontend/` | Lint |
-
-To work on vial-parser at the same time, clone it next to this repository and install it in place: `pip install -e "../../vial-parser[synth]"` from `backend/`.
-
-### Configuration
-
-| Variable | Default | |
-|---|---|---|
-| `VIAL_DATA_DIR` | your platform's per-user data folder | Where the database and imported PDFs are kept |
-| `VIAL_HOST` | `127.0.0.1` | Interface to bind. Vial is meant to be reached only from this computer. |
-| `VIAL_PORT` | `8750` | |
-
-## Architecture
-
-```
-┌──────────────────────────────── Vial ─────────────────────────────────┐
-│                                                                       │
-│   React UI  ◀── HTTP (localhost) ──▶  FastAPI backend  ──▶  SQLite    │
-│                                            │                          │
-│                                            ▼                          │
-│                                  vial-parser (pinned)                 │
-└───────────────────────────────────────────────────────────────────────┘
-```
-
-| Part | Path | Responsibility |
-|---|---|---|
-| Backend | [`backend/`](backend) | Import, review and history API; storage; migrations run automatically at startup |
-| Frontend | [`frontend/`](frontend) | The web UI |
-| Parser | [vial-parser](https://github.com/GarrySinghBr/vial-parser) | Reading reports into standard results; a pinned dependency with its own releases |
-
-- **Reports** start as drafts and only count towards history once confirmed.
-- **Results** keep the raw printed text next to the normalized values, so normalization can be re-applied to old reports as vial-parser improves.
-- **Imported PDFs** are stored by content hash in the data folder, so the same report can't be imported twice.
-
-| Layer | Choice |
-|---|---|
-| UI | React, TypeScript, Vite, TanStack Router and Query, Tailwind CSS |
-| Charts | Recharts, plus small custom SVG for range bars and sparklines |
-| PDF viewing | pdf.js |
-| Backend | Python, FastAPI, SQLAlchemy, Alembic |
-| Database | SQLite |
-| Desktop packaging | Tauri, planned |
-
-## Design
-
-Warm ivory and slate with a single clay accent, serif display type (Source Serif 4) over a sans-serif interface (Geist), and a plain serif wordmark. Fonts are bundled, so nothing is fetched from the web. A dark theme follows the system setting.
-
-Status is never shown by colour alone: low and high results use blue and orange together with ▼ / ▲ and a word.
-
-## Roadmap
-
-1. **vial-parser foundation.** Document model, extractors, normalizer, evaluation harness. *(done)*
-2. **vial-parser coverage.** Synthetic test data and a generic table extractor *(done)*; OCR and more lab formats.
-3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends, manual entry, export and backup. *(done, 0.1.0)*
-4. **Differentiators.** Life-events timeline and condition views *(done, 0.1.0)*; drift alerts and doctor summaries *(done, 0.2.0)*.
-5. **Packaging.** Desktop app for Windows and macOS *(done)*; code signing, update notifications.
+Parsing is done by [vial-parser](https://github.com/GarrySinghBr/vial-parser). If your lab's reports don't read well, [let us know](https://github.com/GarrySinghBr/vial-parser/issues/new/choose), describing the layout without attaching a real report.
 
 ## Privacy
 
-Lab results are personal health information. Vial runs entirely on your own machine, with no account and no server, and listens only on `127.0.0.1`. It also refuses requests addressed to any other host name and changes from other websites, so a page open in your browser can't read or alter your data through it. Anything that would send data elsewhere, such as an optional AI-assisted import, will be opt-in and clearly labelled.
+Your results never leave your computer unless you export or share them yourself. There's no account, no server and no tracking. Vial only answers requests from this computer, and refuses requests from websites open in your browser. Your data lives in one folder, shown on the **Your data** page.
 
-Never commit real lab reports or the data folder to this repository.
+## Status
 
-## Disclaimer
+Vial is a developer preview: it works end to end and is used with real reports, but expect rough edges. Coming next: scanned and photographed reports, profiles for family members, and signed installers. See the [changelog](CHANGELOG.md) for what's new.
 
-Vial is a personal record-keeping tool. It is not a medical device and doesn't provide medical advice. Talk to a healthcare professional about your results.
+## Contributing
 
-## License
+Bug reports and ideas are welcome as [issues](https://github.com/GarrySinghBr/vial/issues). To build Vial or work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-[MIT](LICENSE)
+---
+
+Vial is a personal record-keeping tool, not a medical device, and doesn't give medical advice. Talk to a healthcare professional about your results.
+
+Released under the [MIT License](LICENSE).

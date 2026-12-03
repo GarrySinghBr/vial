@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Drift alerts no longer flag a marker recovering from the bottom of its range toward the middle as a "steady change toward a limit". The latest result must now be in the half of the range nearest the limit it's heading for.
+- The doctor summary titles its table "All markers" instead of "Other" when every result was entered by hand.
+
+### Changed
+
+- The README is rewritten for people using Vial, with screenshots; developer documentation moves to CONTRIBUTING.md.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added
