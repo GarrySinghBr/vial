@@ -71,7 +71,7 @@ Requirements: Python 3.11 or later, and Git (used to fetch vial-parser).
 ```bash
 python -m venv vial-env
 source vial-env/bin/activate        # Windows: vial-env\Scripts\activate
-pip install https://github.com/GarrySinghBr/vial/releases/download/v0.2.0/vial_server-0.2.0-py3-none-any.whl
+pip install https://github.com/GarrySinghBr/vial/releases/download/v0.3.0/vial_server-0.3.0-py3-none-any.whl
 vial
 ```
 

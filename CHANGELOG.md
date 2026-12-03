@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
 
 - Desktop app for Windows and macOS: the same app in a native window, with installers built for every release. A Windows installer that needs no administrator rights and keeps your data on uninstall, and a macOS disk image. Runs one copy per data folder, and shares data with the `vial` command.
@@ -37,6 +39,7 @@ First release: a developer preview that runs in the browser from a Python packag
 - Local-only protection: requests for other host names and cross-site writes are refused.
 - Dark theme following the system setting.
 
-[Unreleased]: https://github.com/GarrySinghBr/vial/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/GarrySinghBr/vial/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/GarrySinghBr/vial/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/GarrySinghBr/vial/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/GarrySinghBr/vial/releases/tag/v0.1.0
