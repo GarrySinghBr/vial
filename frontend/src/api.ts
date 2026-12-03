@@ -132,6 +132,21 @@ export interface MarkerView {
   markers: string[];
 }
 
+export interface Profile {
+  id: number;
+  name: string;
+  sex: "M" | "F" | null;
+  birth_year: number | null;
+}
+
+export interface ShareOptions {
+  start: string;
+  end: string;
+  view: number | null;
+  events: boolean;
+  pdfs: boolean;
+}
+
 export interface Alert {
   key: string;
   name: string;
@@ -214,6 +229,18 @@ export const api = {
     reportId: number,
     body: { name: string; value_text: string; unit?: string; ref_text?: string },
   ) => request<Observation>(`/reports/${reportId}/observations`, json("POST", body)),
+
+  profiles: () => request<Profile[]>("/profiles"),
+  updateProfile: (id: number, body: Partial<Omit<Profile, "id">>) => request<Profile>(`/profiles/${id}`, json("PATCH", body)),
+  shareUrl: (kind: "summary.html" | "summary.txt" | "bundle.zip" | "email.eml", o: ShareOptions) => {
+    const q = new URLSearchParams();
+    if (o.start) q.set("start", o.start);
+    if (o.end) q.set("end", o.end);
+    if (o.view) q.set("view", String(o.view));
+    q.set("events", String(o.events));
+    q.set("pdfs", String(o.pdfs));
+    return `/api/share/${kind}?${q}`;
+  },
 
   alerts: () => request<Alert[]>("/alerts"),
   dismissAlert: (a: Alert) =>

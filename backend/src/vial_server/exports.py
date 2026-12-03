@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -32,7 +33,16 @@ def _csv(columns: list[str], rows: list[list[object]]) -> str:
     return out.getvalue()
 
 
-def results_csv(session: Session, profile_id: int) -> str:
+def results_csv(
+    session: Session,
+    profile_id: int,
+    *,
+    report_ids: Optional[set[int]] = None,
+    marker_keys: Optional[set[str]] = None,
+) -> str:
+    """Every result, or only those in the given reports and markers."""
+    from .services import marker_key
+
     stmt = (
         select(Observation)
         .join(Report)
@@ -43,6 +53,10 @@ def results_csv(session: Session, profile_id: int) -> str:
     rows = []
     for o in session.scalars(stmt):
         r = o.report
+        if report_ids is not None and r.id not in report_ids:
+            continue
+        if marker_keys is not None and marker_key(o) not in marker_keys:
+            continue
         rows.append([
             r.collected_on, r.status, o.display_name, o.analyte_id, o.loinc, o.value, o.comparator, o.value_text,
             o.unit, o.ref_low, o.ref_high, o.flag, o.panel, o.notes, r.lab, r.id,

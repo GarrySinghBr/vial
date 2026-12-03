@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Drift alerts: results that deserve a look although the lab didn't flag them. Vial compares each marker with its own history and notes a steady change toward a reference limit, a result close to a limit and heading for it, or one far from your usual value, alongside results that are out of range. Shown in a "Worth a look" list on the overview (scoped to the selected view), in the results table and on each marker's page, and dismissible until a newer result arrives.
+- For your doctor: a summary built for a clinic visit. Every marker in one table with a column per report date, lab flags, the direction of change and the reference range, plus what's worth a look and your life events. Choose the period, all markers or one view, and whether to include life events and the original PDFs. Share it by printing or saving as PDF, as a zip (summary, spreadsheets and original reports), as an email draft that opens in your own mail app with the files attached, or as plain text for a patient portal. Vial never sends anything itself.
+- Name, year of birth and sex can be set for the summary's header.
 
 ## [0.1.0] - 2026-11-28
 

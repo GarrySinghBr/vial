@@ -13,6 +13,7 @@ import { Import } from "./pages/Import";
 import { Marker } from "./pages/Marker";
 import { Overview } from "./pages/Overview";
 import { Reports } from "./pages/Reports";
+import { Share } from "./pages/Share";
 import { Timeline } from "./pages/Timeline";
 import { EditView, NewView } from "./pages/ViewEditor";
 import { YourData } from "./pages/YourData";
@@ -32,6 +33,7 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/timeline", component: Timeline }),
   createRoute({ getParentRoute: () => rootRoute, path: "/data", component: YourData }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/share", component: Share }),
   createRoute({ getParentRoute: () => rootRoute, path: "/views/new", component: NewView }),
   createRoute({ getParentRoute: () => rootRoute, path: "/views/$viewId", component: EditView }),
   createRoute({ getParentRoute: () => rootRoute, path: "/import", component: Import }),

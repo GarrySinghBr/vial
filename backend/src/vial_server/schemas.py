@@ -271,3 +271,9 @@ class AlertDismiss(BaseModel):
     key: str = Field(min_length=1, max_length=300)
     kind: str = Field(min_length=1, max_length=30)
     latest_observation_id: int
+
+
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    sex: Optional[Literal["M", "F"]] = None
+    birth_year: Optional[int] = Field(None, ge=1900, le=2100)

@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from vial_parser.normalize import analytes as catalog
 
-from . import exports, services, templates
+from . import exports, services, share, summary, templates
 from .config import Settings
 from .db import get_session
 from .models import AlertDismissal, Document, Event, Observation, Profile, Report, View
@@ -30,6 +30,7 @@ from .schemas import (
     ObservationUpdate,
     ProfileIn,
     ProfileOut,
+    ProfileUpdate,
     ReportCreate,
     ReportDetail,
     ReportSummary,
@@ -116,6 +117,18 @@ def health() -> dict[str, str]:
 def list_profiles(session: Session = Depends(get_session)):
     services.default_profile(session)
     return session.scalars(select(Profile).order_by(Profile.id)).all()
+
+
+@router.patch("/profiles/{profile_id}", response_model=ProfileOut)
+def update_profile(profile_id: int, body: ProfileUpdate, session: Session = Depends(get_session)):
+    """Name, sex and birth year, as printed on summaries for a doctor."""
+    profile = _profile(session, profile_id)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        if field == "name" and value is None:
+            continue
+        setattr(profile, field, value)
+    session.commit()
+    return profile
 
 
 @router.post("/profiles", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
@@ -519,3 +532,86 @@ def dismiss_alert(
     )
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Sharing with a doctor -----------------------------------------------------------
+
+
+def share_options(
+    start: Optional[date] = None,
+    end: Optional[date] = None,
+    view: Optional[int] = None,
+    events: bool = True,
+    pdfs: bool = True,
+) -> summary.Options:
+    if start and end and end < start:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "the period ends before it starts")
+    return summary.Options(start=start, end=end, view_id=view, include_events=events, include_pdfs=pdfs)
+
+
+def _package(
+    session: Session, settings: Settings, profile_id: Optional[int], o: summary.Options
+) -> share.Package:
+    from importlib.metadata import version
+
+    try:
+        return share.Package(session, settings, _profile(session, profile_id), o, version("vial-server"))
+    except LookupError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
+
+
+@router.get("/share/summary.html", response_class=HTMLResponse)
+def share_summary_html(
+    profile_id: Optional[int] = None,
+    o: summary.Options = Depends(share_options),
+    session: Session = Depends(get_session),
+):
+    """The summary as a printable page (shown in the app's preview)."""
+    from importlib.metadata import version
+
+    try:
+        s = summary.build(session, _profile(session, profile_id), o)
+    except LookupError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
+    return HTMLResponse(summary.render_html(s, version=version("vial-server")))
+
+
+@router.get("/share/summary.txt", response_class=PlainTextResponse)
+def share_summary_text(
+    profile_id: Optional[int] = None,
+    o: summary.Options = Depends(share_options),
+    session: Session = Depends(get_session),
+):
+    try:
+        s = summary.build(session, _profile(session, profile_id), o)
+    except LookupError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
+    return PlainTextResponse(summary.render_text(s))
+
+
+@router.get("/share/bundle.zip")
+def share_bundle(
+    profile_id: Optional[int] = None,
+    o: summary.Options = Depends(share_options),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+):
+    """Summary, spreadsheets and (optionally) the original reports, in one zip."""
+    pkg = _package(session, settings, profile_id, o)
+    return _download(pkg.zip_bytes(), f"{pkg.stem}.zip", "application/zip")
+
+
+@router.get("/share/email.eml")
+def share_email(
+    profile_id: Optional[int] = None,
+    o: summary.Options = Depends(share_options),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+):
+    """A draft email with the summary attached, to open in your own mail app."""
+    pkg = _package(session, settings, profile_id, o)
+    data, left_out = pkg.eml_bytes()
+    response = _download(data, f"{pkg.stem}.eml", "message/rfc822")
+    if left_out:
+        response.headers["X-Vial-Left-Out"] = str(len(left_out))
+    return response

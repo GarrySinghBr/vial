@@ -39,10 +39,10 @@ Vial was started to track results while managing celiac disease, and is built fo
 - A timeline of life events (diet changes, medication, supplements, illness), drawn on every trend chart as a dashed line, or a shaded span for a period
 - Views that focus the overview on a set of markers: start from a condition template (celiac disease, iron status, blood sugar, cholesterol, kidney, liver, blood count, thyroid) or pick and order any markers yourself, with a short description of what each one measures
 - Drift alerts: a "Worth a look" list of results out of range, or still in range but moving steadily toward a limit, close to a limit, or far from your own usual value; dismissible until the next result
+- For your doctor: one summary instead of a stack of reports, with every result side by side by date, flags, direction of change, what's worth a look and your life events. Print it or save it as PDF, download everything as a zip (with the original reports if you like), open it as an email draft in your own mail app with the files attached, or copy it as text for a patient portal
 - Export every result and life event as CSV, and download a complete backup of your database and PDFs
 
 **Planned**
-- A one-page summary for doctor visits
 - Multiple profiles, retest reminders, FHIR export
 - Photo and scan import, once vial-parser supports OCR
 - A desktop app
