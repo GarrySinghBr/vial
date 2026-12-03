@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The README is rewritten for people using Vial, with screenshots; developer documentation moves to CONTRIBUTING.md.
+- The Windows installer is two screens: it starts installing straight away, then offers to open Vial. No welcome, licence, folder or confirmation pages.
+- The macOS disk image opens on a branded window with the app, an arrow and the Applications folder.
 
 ## [0.3.0] - 2026-12-03
 

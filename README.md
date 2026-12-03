@@ -1,92 +1,85 @@
-<h1>Vial</h1>
+# Vial
 
-<p>
-  <a href="https://github.com/GarrySinghBr/vial/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/GarrySinghBr/vial?include_prereleases&label=release"></a>
-  <a href="https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-</p>
+[![Latest release](https://img.shields.io/github/v/release/GarrySinghBr/vial?include_prereleases&label=release)](https://github.com/GarrySinghBr/vial/releases/latest)
+[![CI](https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml/badge.svg)](https://github.com/GarrySinghBr/vial/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Your lab results, as one history you can actually follow.**
+Vial keeps your blood test results in one place and shows how they change over time. You give it the PDF reports from your lab, and it pulls out each result, lines them up by marker and date, and points out the ones worth asking your doctor about. It runs on your own computer, without an account or a cloud service.
 
-Every blood test arrives as another PDF in another lab's format. Vial reads them, lines every result up over time, tells you when something is quietly drifting, and turns it all into one page for your doctor. It runs on your computer: no account, no cloud.
+[Download for Windows or macOS](https://github.com/GarrySinghBr/vial/releases/latest)
 
-<p>
-  <a href="https://github.com/GarrySinghBr/vial/releases/latest"><strong>Download for Windows or macOS</strong></a>
-</p>
+![Vial's overview for a celiac disease view, with notes on results worth a look, each marker's latest value and history, and a trend chart](docs/screenshots/overview.png)
 
-![The overview, focused on a celiac disease view: what's worth a look, every marker with its range and history, and a featured trend with life events](docs/screenshots/overview.png)
+<details>
+<summary>More screenshots</summary>
+<br>
 
-## What Vial does
+| A marker's history, with life events marked | The summary for your doctor |
+|---|---|
+| ![Trend chart of one marker falling over two years, with a diet change and a supplement marked](docs/screenshots/marker.png) | ![Doctor summary with notes, life events and a table of every result by date](docs/screenshots/doctor-summary.png) |
 
-**Reads your reports.** Drop in the PDF from your lab. Vial pulls out every result, then shows each one beside the original page so you can check it before it joins your history. If your lab's format isn't supported yet, type the results in by hand.
+</details>
 
-**Keeps one history across every lab.** Results from different labs and years line up marker by marker, with units converted where labs differ, so a value in mg/dL from one lab and mmol/L from another land on the same chart.
+## Features
 
-**Notices what a single report can't.** A lab flags a result only when it's outside the range. Vial also looks at your history and points out a marker that has risen steadily for several tests, one closing in on a limit, or one far from your usual value.
-
-**Puts your life on the chart.** Note when you changed your diet, started a supplement or were ill, and it appears on every trend, so you can see what came before a change.
-
-![A marker's trend, falling over two years after a gluten-free diet started, with an iron supplement shaded](docs/screenshots/marker.png)
-
-**Focuses on what matters to you.** Views narrow everything to the markers for a condition: celiac disease, iron, blood sugar, cholesterol, kidney, liver, thyroid or a full blood count. Or pick your own. Each marker comes with a short plain-language note on what it measures.
-
-**Brings it all to your doctor.** One summary replaces the stack of reports: every result side by side by date, what changed, what's worth a look, and your life events. Print it, save it as a PDF, attach it to an email from your own mail app, or download everything as a zip with the original reports.
-
-![The doctor summary: what's worth a look, life events, and every marker in one table with a column per report](docs/screenshots/doctor-summary.png)
-
-**Stays yours.** Export everything to a spreadsheet or download a full backup at any time.
+- Import lab report PDFs. Each result is shown next to the original page so you can check it before saving. Reports Vial can't read can be typed in by hand.
+- See every marker over time, across labs and years. When labs use different units, Vial converts them so results share one chart.
+- Get notes when a result is out of range, or when it's still in range but has risen or fallen several times in a row, is close to a limit, or is far from your usual value.
+- Record diet changes, medication, supplements and illness. They show up on every chart.
+- Focus on the markers for a condition, such as celiac disease, iron, thyroid, kidney or cholesterol, or make your own list.
+- Make a summary for your doctor with every result in one table. Print it, save it as a PDF, attach it to an email, or download it with the original reports.
+- Export everything as a spreadsheet, or download a full backup.
 
 ## Install
 
-Get the installer for your system from the [latest release](https://github.com/GarrySinghBr/vial/releases/latest).
+Download the installer from the [latest release](https://github.com/GarrySinghBr/vial/releases/latest):
 
-| | |
+| System | File |
 |---|---|
-| **Windows 10 or 11** | `Vial-<version>-windows-setup.exe`. Installs for your account; no administrator rights needed. |
-| **macOS** (Apple silicon) | `Vial-<version>-macos.dmg`. Drag Vial to Applications. |
+| Windows 10 or 11 | `Vial-<version>-windows-setup.exe` (installs for your user account, no administrator rights needed) |
+| macOS with Apple silicon | `Vial-<version>-macos.dmg` (drag Vial to Applications) |
 
-The installers aren't code-signed yet, so the first launch shows a warning. On Windows, choose **More info**, then **Run anyway**. On macOS, open **System Settings → Privacy & Security** and choose **Open Anyway**.
+The installers aren't code-signed yet, so the first launch shows a warning. On Windows, choose More info, then Run anyway. On macOS, open System Settings, go to Privacy & Security, and choose Open Anyway.
 
-Updating keeps your data, and so does uninstalling.
+Updating or uninstalling Vial doesn't delete your data.
 
 <details>
-<summary>Run it with Python instead</summary>
+<summary>Running Vial with Python instead</summary>
+<br>
 
-Requires Python 3.11 or later and Git.
+You need Python 3.11 or later and Git.
 
 ```bash
 pip install https://github.com/GarrySinghBr/vial/releases/download/v0.3.0/vial_server-0.3.0-py3-none-any.whl
 vial
 ```
 
-`vial` opens Vial in your browser and uses the same data as the desktop app.
+This opens Vial in your web browser. It uses the same data folder as the desktop app.
 
 </details>
 
-## Which reports work
+## Supported reports
 
-Vial reads text PDFs, the kind most labs and patient portals provide.
+Vial reads PDFs that contain text, which is what most labs and patient portals provide. Reports from GDML in Ontario have a dedicated reader. Most other reports laid out as a table of results, in English, French or German, are read by a general reader. Scanned or photographed reports aren't supported yet; you can type those results in by hand.
 
-- **Read with a dedicated template:** GDML reports (Ontario, Canada).
-- **Read by the general table reader:** most reports laid out as a results table, in English, French or German.
-- **Not yet:** scanned or photographed reports. Enter those by hand for now.
-
-Parsing is done by [vial-parser](https://github.com/GarrySinghBr/vial-parser). If your lab's reports don't read well, [let us know](https://github.com/GarrySinghBr/vial-parser/issues/new/choose), describing the layout without attaching a real report.
+Report parsing is a separate project, [vial-parser](https://github.com/GarrySinghBr/vial-parser). If your lab's reports aren't read correctly, please [open an issue](https://github.com/GarrySinghBr/vial-parser/issues/new/choose) describing the layout. Don't attach a real report.
 
 ## Privacy
 
-Your results never leave your computer unless you export or share them yourself. There's no account, no server and no tracking. Vial only answers requests from this computer, and refuses requests from websites open in your browser. Your data lives in one folder, shown on the **Your data** page.
+Your results stay on your computer unless you export or share them. There's no account, no server and no analytics. Vial only accepts connections from your own computer, and rejects requests from websites open in your browser. All your data is in one folder, shown on the Your data page.
 
 ## Status
 
-Vial is a developer preview: it works end to end and is used with real reports, but expect rough edges. Coming next: scanned and photographed reports, profiles for family members, and signed installers. See the [changelog](CHANGELOG.md) for what's new.
+Vial is an early release. It works end to end and is used with real reports, but you may run into rough edges. Planned next are scanned and photographed reports, separate profiles for family members, and signed installers. The [changelog](CHANGELOG.md) lists what has changed in each release.
 
 ## Contributing
 
-Bug reports and ideas are welcome as [issues](https://github.com/GarrySinghBr/vial/issues). To build Vial or work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and suggestions are welcome as [issues](https://github.com/GarrySinghBr/vial/issues). For building Vial from source and working on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
----
+## Disclaimer
 
-Vial is a personal record-keeping tool, not a medical device, and doesn't give medical advice. Talk to a healthcare professional about your results.
+Vial is a personal record-keeping tool. It isn't a medical device and doesn't give medical advice. Talk to a healthcare professional about your results.
 
-Released under the [MIT License](LICENSE).
+## License
+
+[MIT](LICENSE)
