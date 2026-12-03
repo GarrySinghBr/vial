@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Desktop app for Windows and macOS: the same app in a native window, with installers built for every release. A Windows installer that needs no administrator rights and keeps your data on uninstall, and a macOS disk image. Runs one copy per data folder, and shares data with the `vial` command.
+- A welcome page on first open, explaining what Vial does and offering to import a first report or enter one by hand.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

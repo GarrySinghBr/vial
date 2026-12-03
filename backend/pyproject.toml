@@ -19,6 +19,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The desktop app: a native window around the same server and UI.
+desktop = [
+    "pywebview>=6.2",
+]
 dev = [
     "vial-parser[synth] @ git+https://github.com/GarrySinghBr/vial-parser@v0.2.1",
     "pytest>=8.3",
@@ -29,6 +33,9 @@ dev = [
 [project.scripts]
 vial = "vial_server.__main__:main"
 vial-server = "vial_server.__main__:main"
+
+[project.gui-scripts]
+vial-desktop = "vial_server.desktop:main"
 
 [tool.hatch.metadata]
 allow-direct-references = true

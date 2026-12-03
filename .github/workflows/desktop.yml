@@ -1,0 +1,79 @@
+name: Desktop
+
+# Builds the desktop installers. On a version tag they're attached to that
+# tag's GitHub release; run it by hand to get them as workflow artifacts.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            installer: desktop/dist/Vial-*-windows-setup.exe
+          - os: macos-latest
+            name: macos
+            installer: desktop/dist/Vial-*-macos.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the UI
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Vial with the desktop extra
+        run: pip install "./backend[desktop]" "pyinstaller>=6.22"
+
+      - name: Read the version
+        id: version
+        shell: bash
+        run: echo "version=$(python -c 'import tomllib;print(tomllib.load(open("backend/pyproject.toml","rb"))["project"]["version"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app
+        working-directory: desktop
+        run: pyinstaller vial.spec --noconfirm
+
+      - name: Windows installer
+        if: matrix.name == 'windows'
+        working-directory: desktop/windows
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DAppVersion=${{ steps.version.outputs.version }} vial.iss
+
+      - name: macOS disk image
+        if: matrix.name == 'macos'
+        working-directory: desktop
+        run: bash macos/make_dmg.sh "${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vial-${{ matrix.name }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" ${{ matrix.installer }} --clobber

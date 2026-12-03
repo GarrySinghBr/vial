@@ -5,6 +5,7 @@ import { ALERT_LABEL, AlertsCard } from "../components/Alerts";
 import { RangeBar, Sparkline, TrendChart } from "../components/charts";
 import { Card, EmptyState, PageHeader, Spinner, Stat, StatusFlag } from "../components/ui";
 import { formatDate, formatNumber, formatPanel, formatUnit, formatValue, rangeText } from "../format";
+import { Welcome } from "./Welcome";
 
 /** One line of the results table: a marker, measured or not yet. */
 interface Row {
@@ -25,6 +26,8 @@ export function Overview() {
 
   if (markers.isPending || reports.isPending || views.isPending) return <Spinner />;
   if (markers.isError || reports.isError || views.isError) return <p className="text-high">Couldn't reach the Vial server.</p>;
+  // Until the first report is added, show the welcome page instead.
+  if (reports.data.length === 0) return <Welcome />;
 
   const confirmed = reports.data.filter((r) => r.status === "confirmed");
   const drafts = reports.data.filter((r) => r.status === "draft");

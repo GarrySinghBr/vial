@@ -7,7 +7,7 @@ Local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series
 
 Vial parses reports from any lab with [vial-parser](https://github.com/GarrySinghBr/vial-parser), stores the history on your machine, and tracks each biomarker against its reference range, your baseline and your life events.
 
-> **Status: developer preview (0.2).** Vial runs in your browser from a Python package. A desktop installer is planned; until then it suits people comfortable with a terminal.
+> **Status: developer preview.** Vial runs as a desktop app on Windows and macOS, or in your browser from a Python package.
 
 ## Contents
 
@@ -45,11 +45,26 @@ Vial was started to track results while managing celiac disease, and is built fo
 **Planned**
 - Multiple profiles, retest reminders, FHIR export
 - Photo and scan import, once vial-parser supports OCR
-- A desktop app
 
 ## Getting started
 
-### Install
+### Desktop app
+
+Download the installer for your system from the [latest release](https://github.com/GarrySinghBr/vial/releases/latest):
+
+| System | File |
+|---|---|
+| Windows 10 or 11 | `Vial-<version>-windows-setup.exe`: installs for your user account, no administrator needed |
+| macOS on Apple silicon | `Vial-<version>-macos.dmg`: drag Vial to Applications |
+
+The installers aren't code-signed yet, so your system warns the first time:
+
+- **Windows:** "Windows protected your PC" → **More info** → **Run anyway**.
+- **macOS:** open **System Settings → Privacy & Security** and choose **Open Anyway**, or right-click Vial and choose **Open**.
+
+Uninstalling keeps your data. See [desktop/](desktop) for how the app is built.
+
+### With Python
 
 Requirements: Python 3.11 or later, and Git (used to fetch vial-parser).
 
@@ -60,7 +75,7 @@ pip install https://github.com/GarrySinghBr/vial/releases/download/v0.2.0/vial_s
 vial
 ```
 
-`vial` starts the server and opens <http://127.0.0.1:8750> in your browser. Press Ctrl+C to stop it. Your data stays in the folder shown on the **Your data** page.
+`vial` starts the server and opens <http://127.0.0.1:8750> in your browser. Press Ctrl+C to stop it. Your data stays in the folder shown on the **Your data** page, the same folder the desktop app uses.
 
 ### From source
 
@@ -148,7 +163,7 @@ Status is never shown by colour alone: low and high results use blue and orange 
 2. **vial-parser coverage.** Synthetic test data and a generic table extractor *(done)*; OCR and more lab formats.
 3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends, manual entry, export and backup. *(done, 0.1.0)*
 4. **Differentiators.** Life-events timeline and condition views *(done, 0.1.0)*; drift alerts and doctor summaries *(done, 0.2.0)*.
-5. **Packaging.** Desktop builds, auto-update, encrypted backup.
+5. **Packaging.** Desktop app for Windows and macOS *(done)*; code signing, update notifications.
 
 ## Privacy
 

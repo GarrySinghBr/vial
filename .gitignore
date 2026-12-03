@@ -23,3 +23,7 @@ build/
 
 # Built UI, produced by `npm run build` in frontend/
 backend/src/vial_server/static/
+
+# Desktop builds
+desktop/build/
+desktop/dist/
