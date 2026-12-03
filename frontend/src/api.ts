@@ -132,6 +132,19 @@ export interface MarkerView {
   markers: string[];
 }
 
+export interface Alert {
+  key: string;
+  name: string;
+  panel: string | null;
+  kind: "out_of_range" | "steady_change" | "near_limit" | "off_baseline";
+  severity: "attention" | "watch";
+  direction: "up" | "down" | null;
+  message: string;
+  since: string | null;
+  latest_on: string;
+  latest_observation_id: number;
+}
+
 export interface About {
   version: string;
   parser_version: string;
@@ -201,6 +214,10 @@ export const api = {
     reportId: number,
     body: { name: string; value_text: string; unit?: string; ref_text?: string },
   ) => request<Observation>(`/reports/${reportId}/observations`, json("POST", body)),
+
+  alerts: () => request<Alert[]>("/alerts"),
+  dismissAlert: (a: Alert) =>
+    request<void>("/alerts/dismiss", json("POST", { key: a.key, kind: a.kind, latest_observation_id: a.latest_observation_id })),
 
   about: () => request<About>("/about"),
   exportUrls: {

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
-import { api, type Analyte, type LifeEvent, type MarkerSummary, type MarkerView } from "../api";
+import { api, type Alert, type Analyte, type LifeEvent, type MarkerSummary, type MarkerView } from "../api";
+import { ALERT_LABEL, AlertsCard } from "../components/Alerts";
 import { RangeBar, Sparkline, TrendChart } from "../components/charts";
 import { Card, EmptyState, PageHeader, Spinner, Stat, StatusFlag } from "../components/ui";
 import { formatDate, formatNumber, formatPanel, formatUnit, formatValue, rangeText } from "../format";
@@ -20,6 +21,7 @@ export function Overview() {
   const views = useQuery({ queryKey: ["views"], queryFn: api.views });
   const analytes = useQuery({ queryKey: ["analytes"], queryFn: api.analytes, staleTime: Infinity });
   const events = useQuery({ queryKey: ["events"], queryFn: api.events });
+  const alerts = useQuery({ queryKey: ["alerts"], queryFn: api.alerts });
 
   if (markers.isPending || reports.isPending || views.isPending) return <Spinner />;
   if (markers.isError || reports.isError || views.isError) return <p className="text-high">Couldn't reach the Vial server.</p>;
@@ -30,7 +32,10 @@ export function Overview() {
   const view = views.data.find((v) => v.id === viewId) ?? null;
   const rows = view ? viewRows(view, markers.data, analytes.data ?? []) : markers.data.map((m) => ({ key: m.key, name: m.name, note: null, summary: m }));
   const measured = rows.flatMap((r) => (r.summary ? [r.summary] : []));
-  const featured = pickFeatured(measured);
+  const inScope = new Set(rows.map((r) => r.key));
+  const shownAlerts = (alerts.data ?? []).filter((a) => inScope.has(a.key));
+  const alertByKey = new Map(shownAlerts.map((a) => [a.key, a]));
+  const featured = pickFeatured(measured, shownAlerts);
 
   return (
     <>
@@ -78,8 +83,9 @@ export function Overview() {
               </>
             )}
           </div>
+          <AlertsCard alerts={shownAlerts} />
           <div className="flex flex-wrap items-start gap-6">
-            <MarkerTable rows={rows} showNotes={view !== null} />
+            <MarkerTable rows={rows} showNotes={view !== null} alerts={alertByKey} />
             {featured && <FeaturedTrend marker={featured} events={events.data ?? []} />}
           </div>
           {view && (
@@ -140,7 +146,7 @@ function ViewTabs({ views, active }: { views: MarkerView[]; active: MarkerView |
  * range since the previous result; otherwise the biggest recent change,
  * measured against the width of its reference range.
  */
-function pickFeatured(markers: MarkerSummary[]): MarkerSummary | null {
+function pickFeatured(markers: MarkerSummary[], alerts: Alert[]): MarkerSummary | null {
   const charted = markers.filter((m) => m.history.filter((v) => v !== null).length > 1);
   const outside = (v: number, m: MarkerSummary) =>
     (m.latest.ref_high !== null && v > m.latest.ref_high) || (m.latest.ref_low !== null && v < m.latest.ref_low);
@@ -152,6 +158,7 @@ function pickFeatured(markers: MarkerSummary[]): MarkerSummary | null {
   };
   return (
     charted.find((m) => m.latest.flag) ??
+    alerts.map((a) => charted.find((m) => m.key === a.key)).find(Boolean) ??
     charted.find((m) => !m.latest.flag && outside(previous(m), m)) ??
     [...charted].sort((a, b) => change(b) - change(a))[0] ??
     markers[0] ??
@@ -159,7 +166,7 @@ function pickFeatured(markers: MarkerSummary[]): MarkerSummary | null {
   );
 }
 
-function MarkerTable({ rows, showNotes }: { rows: Row[]; showNotes: boolean }) {
+function MarkerTable({ rows, showNotes, alerts }: { rows: Row[]; showNotes: boolean; alerts: Map<string, Alert> }) {
   const th = "px-3 py-3 text-left text-xs font-medium text-muted border-b border-line";
   return (
     <Card className="min-w-0 flex-[999_1_560px] overflow-hidden" aria-label="Latest results">
@@ -214,6 +221,9 @@ function MarkerTable({ rows, showNotes }: { rows: Row[]; showNotes: boolean }) {
                       </td>
                       <td className="py-3.5 pr-6 pl-3">
                         <StatusFlag flag={m.latest.flag} hasRange={m.latest.ref_low !== null || m.latest.ref_high !== null} />
+                        {alerts.get(key) && alerts.get(key)!.kind !== "out_of_range" && (
+                          <div className="mt-1 text-xs font-medium whitespace-nowrap text-clay-ink">{ALERT_LABEL[alerts.get(key)!.kind]}</div>
+                        )}
                       </td>
                     </>
                   ) : (

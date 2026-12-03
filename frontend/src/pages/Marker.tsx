@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { api } from "../api";
+import { AlertBanner } from "../components/Alerts";
 import { TrendChart } from "../components/charts";
 import { Card, PageHeader, Spinner, StatusFlag } from "../components/ui";
 import { formatDate, formatUnit, formatValue, rangeText } from "../format";
@@ -8,6 +9,7 @@ import { formatDate, formatUnit, formatValue, rangeText } from "../format";
 export function Marker() {
   const { key } = useParams({ from: "/markers/$key" });
   const marker = useQuery({ queryKey: ["marker", key], queryFn: () => api.marker(key) });
+  const alerts = useQuery({ queryKey: ["alerts"], queryFn: api.alerts });
   const events = useQuery({ queryKey: ["events"], queryFn: api.events });
   const analytes = useQuery({ queryKey: ["analytes"], queryFn: api.analytes, staleTime: Infinity });
 
@@ -16,6 +18,7 @@ export function Marker() {
   const m = marker.data;
   const latest = m.points.at(-1);
   const note = analytes.data?.find((a) => a.id === m.analyte_id)?.note;
+  const alert = alerts.data?.find((a) => a.key === key);
 
   return (
     <>
@@ -29,6 +32,7 @@ export function Marker() {
           </>
         }
       />
+      {alert && <AlertBanner alert={alert} />}
       <div className="flex flex-wrap items-start gap-6">
         <Card className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 p-6" aria-label="Trend">
           {latest && (

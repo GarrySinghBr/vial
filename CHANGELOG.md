@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Drift alerts: results that deserve a look although the lab didn't flag them. Vial compares each marker with its own history and notes a steady change toward a reference limit, a result close to a limit and heading for it, or one far from your usual value, alongside results that are out of range. Shown in a "Worth a look" list on the overview (scoped to the selected view), in the results table and on each marker's page, and dismissible until a newer result arrives.
+
 ## [0.1.0] - 2026-11-28
 
 First release: a developer preview that runs in the browser from a Python package.

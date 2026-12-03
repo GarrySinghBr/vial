@@ -249,3 +249,25 @@ class AboutOut(BaseModel):
     data_size: int
     reports: int
     documents: int
+
+
+# --- Drift alerts --------------------------------------------------------------------
+
+
+class AlertOut(BaseModel):
+    key: str
+    name: str
+    panel: Optional[str]
+    kind: Literal["out_of_range", "steady_change", "near_limit", "off_baseline"]
+    severity: Literal["attention", "watch"]
+    direction: Optional[Literal["up", "down"]]
+    message: str
+    since: Optional[date]
+    latest_on: date
+    latest_observation_id: int
+
+
+class AlertDismiss(BaseModel):
+    key: str = Field(min_length=1, max_length=300)
+    kind: str = Field(min_length=1, max_length=30)
+    latest_observation_id: int

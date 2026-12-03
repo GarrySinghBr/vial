@@ -19,6 +19,7 @@ export function ReportReview() {
     else queryClient.invalidateQueries({ queryKey: ["report", id] });
     queryClient.invalidateQueries({ queryKey: ["reports"] });
     queryClient.invalidateQueries({ queryKey: ["markers"] });
+    queryClient.invalidateQueries({ queryKey: ["alerts"] });
   };
 
   const update = useMutation({ mutationFn: (body: { collected_on?: string | null; lab?: string }) => api.updateReport(id, body), onSuccess: refresh });

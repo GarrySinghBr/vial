@@ -14,9 +14,11 @@ from vial_parser.normalize import analytes as catalog
 from . import exports, services, templates
 from .config import Settings
 from .db import get_session
-from .models import Document, Event, Observation, Profile, Report, View
+from .models import AlertDismissal, Document, Event, Observation, Profile, Report, View
 from .schemas import (
     AboutOut,
+    AlertDismiss,
+    AlertOut,
     AnalyteOut,
     EventIn,
     EventOut,
@@ -490,3 +492,30 @@ def export_events(profile_id: Optional[int] = None, session: Session = Depends(g
 def export_backup(settings: Settings = Depends(get_settings)):
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     return _download(exports.backup_zip(settings), f"vial-backup-{stamp}.zip", "application/zip")
+
+
+# --- Drift alerts ----------------------------------------------------------------------
+
+
+@router.get("/alerts", response_model=list[AlertOut])
+def list_alerts(profile_id: Optional[int] = None, session: Session = Depends(get_session)):
+    """Results worth a look: out of range, or drifting while still in range."""
+    return services.alerts(session, _profile(session, profile_id).id)
+
+
+@router.post("/alerts/dismiss", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_alert(
+    body: AlertDismiss, profile_id: Optional[int] = None, session: Session = Depends(get_session)
+):
+    """Hide an alert until a newer result for that marker arrives."""
+    profile = _profile(session, profile_id)
+    session.add(
+        AlertDismissal(
+            profile_id=profile.id,
+            marker_key=body.key,
+            kind=body.kind,
+            observation_id=body.latest_observation_id,
+        )
+    )
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

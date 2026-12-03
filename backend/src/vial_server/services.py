@@ -18,7 +18,7 @@ from vial_parser.schema import Observation as ParsedObservation
 
 from .config import Settings
 from .models import Document, Observation, Profile, Report
-from .schemas import MarkerDetail, MarkerPoint, MarkerSummary
+from .schemas import AlertOut, MarkerDetail, MarkerPoint, MarkerSummary
 
 
 class DuplicateDocument(Exception):
@@ -312,3 +312,54 @@ def add_observation(
         obs, name=name, value_text=value_text, unit=unit or "", ref_text=ref_text or "", flag=flag
     )
     return obs
+
+
+# --- Drift alerts -----------------------------------------------------------------
+
+
+def marker_histories(
+    session: Session, profile_id: int
+) -> dict[str, tuple[list[Observation], list[MarkerPoint]]]:
+    """Each marker's confirmed observations and their points in one display unit."""
+    out = {}
+    for key, obs_list in _group(session, profile_id).items():
+        unit = _display_unit(obs_list)
+        points = [p for p in (_point(o, unit) for o in obs_list) if p]
+        if points:
+            out[key] = (obs_list, points)
+    return out
+
+
+def alerts(session: Session, profile_id: int, include_dismissed: bool = False) -> list[AlertOut]:
+    from . import alerts as rules
+    from .models import AlertDismissal
+
+    dismissed = set()
+    if not include_dismissed:
+        dismissed = {
+            (d.marker_key, d.kind, d.observation_id)
+            for d in session.scalars(select(AlertDismissal).where(AlertDismissal.profile_id == profile_id))
+        }
+    out = []
+    for key, (obs_list, points) in marker_histories(session, profile_id).items():
+        alert = rules.detect(points)
+        if alert is None or (key, alert.kind, alert.latest_observation_id) in dismissed:
+            continue
+        latest = obs_list[-1]
+        out.append(
+            AlertOut(
+                key=key,
+                name=latest.display_name,
+                panel=latest.panel,
+                kind=alert.kind,
+                severity=alert.severity,
+                direction=alert.direction,
+                message=alert.message,
+                since=alert.since,
+                latest_on=alert.latest_on,
+                latest_observation_id=alert.latest_observation_id,
+            )
+        )
+    # Out of range first, then drift; newest first within each.
+    out.sort(key=lambda a: (a.severity != "attention", -a.latest_on.toordinal(), a.name.lower()))
+    return out
