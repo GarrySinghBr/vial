@@ -7,7 +7,7 @@ Local-first biomarker tracking. Lab report PDFs in, LOINC-normalized time series
 
 Vial parses reports from any lab with [vial-parser](https://github.com/GarrySinghBr/vial-parser), stores the history on your machine, and tracks each biomarker against its reference range, your baseline and your life events.
 
-> **Status: developer preview (0.1).** Vial runs in your browser from a Python package. A desktop installer is planned; until then it suits people comfortable with a terminal.
+> **Status: developer preview (0.2).** Vial runs in your browser from a Python package. A desktop installer is planned; until then it suits people comfortable with a terminal.
 
 ## Contents
 
@@ -56,7 +56,7 @@ Requirements: Python 3.11 or later, and Git (used to fetch vial-parser).
 ```bash
 python -m venv vial-env
 source vial-env/bin/activate        # Windows: vial-env\Scripts\activate
-pip install https://github.com/GarrySinghBr/vial/releases/download/v0.1.0/vial_server-0.1.0-py3-none-any.whl
+pip install https://github.com/GarrySinghBr/vial/releases/download/v0.2.0/vial_server-0.2.0-py3-none-any.whl
 vial
 ```
 
@@ -147,7 +147,7 @@ Status is never shown by colour alone: low and high results use blue and orange 
 1. **vial-parser foundation.** Document model, extractors, normalizer, evaluation harness. *(done)*
 2. **vial-parser coverage.** Synthetic test data and a generic table extractor *(done)*; OCR and more lab formats.
 3. **App foundation.** Backend, database with migrations, import and review flow, overview and trends, manual entry, export and backup. *(done, 0.1.0)*
-4. **Differentiators.** Life-events timeline and condition views *(done)*; drift alerts, visit summaries.
+4. **Differentiators.** Life-events timeline and condition views *(done, 0.1.0)*; drift alerts and doctor summaries *(done, 0.2.0)*.
 5. **Packaging.** Desktop builds, auto-update, encrypted backup.
 
 ## Privacy
