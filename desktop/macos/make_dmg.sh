@@ -28,7 +28,7 @@ if command -v create-dmg >/dev/null; then
   create-dmg \
     --volname "Vial $version" \
     --volicon "$here/assets/icon.icns" \
-    --background "$staging/.background.tiff" \
+    --background "$art/background.tiff" \
     --window-pos 200 120 \
     --window-size 660 400 \
     --icon-size 112 \
