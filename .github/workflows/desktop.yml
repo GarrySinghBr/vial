@@ -63,7 +63,9 @@ jobs:
       - name: macOS disk image
         if: matrix.name == 'macos'
         working-directory: desktop
-        run: bash macos/make_dmg.sh "${{ steps.version.outputs.version }}"
+        run: |
+          brew install create-dmg
+          bash macos/make_dmg.sh "${{ steps.version.outputs.version }}"
 
       # The release comes first: a hiccup in artifact storage shouldn't keep
       # an installer off the release.
