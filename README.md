@@ -50,7 +50,7 @@ Updating or uninstalling Vial doesn't delete your data.
 You need Python 3.11 or later and Git.
 
 ```bash
-pip install https://github.com/GarrySinghBr/vial/releases/download/v0.3.0/vial_server-0.3.0-py3-none-any.whl
+pip install https://github.com/GarrySinghBr/vial/releases/download/v0.3.1/vial_server-0.3.1-py3-none-any.whl
 vial
 ```
 

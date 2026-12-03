@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
 ### Fixed
 
 - Drift alerts no longer flag a marker recovering from the bottom of its range toward the middle as a "steady change toward a limit". The latest result must now be in the half of the range nearest the limit it's heading for.
@@ -50,7 +52,8 @@ First release: a developer preview that runs in the browser from a Python packag
 - Local-only protection: requests for other host names and cross-site writes are refused.
 - Dark theme following the system setting.
 
-[Unreleased]: https://github.com/GarrySinghBr/vial/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/GarrySinghBr/vial/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/GarrySinghBr/vial/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/GarrySinghBr/vial/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/GarrySinghBr/vial/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/GarrySinghBr/vial/releases/tag/v0.1.0
